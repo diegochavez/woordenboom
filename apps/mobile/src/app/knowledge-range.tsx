@@ -17,12 +17,13 @@ export default function KnowledgeRangeScreen() {
   const map = () => router.dismissTo('/knowledge-map');
   if (stack.error) return <StackState title="Couldn’t load this range." message={stack.error} actionLabel="Try again" onAction={stack.retry} secondaryLabel="Back to map" onSecondary={map} />;
   if (stack.empty) return <StackState title="No words yet." message="Practice words aren’t available for this range yet. Choose another range on your map." actionLabel="Back to map" onAction={map} />;
-  if (stack.complete) return <PracticeComplete title="Range complete." total={stack.total} known={stack.known} actionLabel="Back to map" onAction={map} onPracticeAgain={stack.retry} />;
+  if (stack.complete) return <PracticeComplete title="Range complete." total={stack.total} known={stack.known} startingProgress={stack.startingProgress} actionLabel="Back to map" onAction={map} onPracticeAgain={stack.retry} />;
   const word = stack.word;
   if (!word) return <StackState loading title="Getting ready." message="Loading your word cards." secondaryLabel="Back to map" onSecondary={map} />;
   const mark = (known: boolean, reviewInterval: ReviewInterval = 'auto') => stack.mark(async () => { await postJSON(`/knowledge-map/words/${word.id}/mark`, { action: known ? 'already_knew' : 'should_learn', reviewInterval }); }, known);
   return <FullscreenWordCard meanings={word.meanings} wordId={word.id} cefrLevel={word.cefrLevel} example={[word.example, word.englishExample].filter(Boolean).join('\n')}
     feedback={stack.feedback} flipped={stack.flipped} isSubmitting={stack.submitting} onAlreadyKnew={(interval) => mark(true, interval)} onShouldLearn={() => mark(false)}
     onBack={() => router.canGoBack() ? router.back() : map()} onFlip={stack.flip}
-    progressLabel={`${stack.index + 1} / ${stack.total}`} progressValue={stack.index + 1} progressTotal={stack.total} topic={word.topic} translation={word.translation} word={word.word} />;
+    progressLabel={`${stack.index} / ${stack.total}`} progressValue={stack.index} progressTotal={stack.total} recalledLast={stack.recalledLast}
+    topic={word.topic} translation={word.translation} word={word.word} />;
 }

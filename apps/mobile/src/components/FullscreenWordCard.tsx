@@ -1,11 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, useEffect, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Reanimated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleButton, OutlineButton } from '@/components/OutlineButton';
 import { ReviewInterval, ReviewTimingControl, useReviewTiming } from '@/components/ReviewTiming';
 import { ProgressBar } from '@/components/ProgressBar';
-import { motion, useReveal } from '@/hooks/useMotion';
+import { motion, useProgressPulse, useReducedMotion, useReveal } from '@/hooks/useMotion';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
 export type WordMeaning = { english: string; dutch: string; partOfSpeech?: string };
@@ -14,7 +15,7 @@ type FullscreenWordCardProps = {
   meanings?: WordMeaning[];
   cefrLevel?: string; example?: string; feedback?: string;
   flipped: boolean; isSubmitting?: boolean; onAlreadyKnew: (interval?: ReviewInterval) => void; onBack: () => void;
-  onFlip: () => void; onShouldLearn: () => void; progressLabel?: string; progressValue?: number; progressTotal?: number;
+  onFlip: () => void; onShouldLearn: () => void; progressLabel?: string; progressValue?: number; progressTotal?: number; recalledLast?: boolean;
   topic: string; translation: string; word: string; wordId: string;
 };
 
@@ -23,9 +24,35 @@ function WordReveal({ children }: PropsWithChildren) {
   return <Animated.View testID="word-reveal" style={[styles.wordBlock, { opacity }]}>{children}</Animated.View>;
 }
 
-export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = [], flipped, isSubmitting, onAlreadyKnew, onBack, onFlip, onShouldLearn, progressLabel, progressValue, progressTotal, topic, translation, word, wordId }: FullscreenWordCardProps) {
+function SavingLine() {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const phase = useSharedValue(0);
+  useEffect(() => {
+    if (!reduced) phase.value = withRepeat(withTiming(1, { duration: 850, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System }), -1, true);
+    else { cancelAnimation(phase); phase.value = 0; }
+    return () => cancelAnimation(phase);
+  }, [phase, reduced]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: phase.value * width * 0.75 }] }));
+  return <View accessible accessibilityLabel="Saving answer" accessibilityLiveRegion="polite" accessibilityRole="progressbar"
+    onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.savingLine}>
+    <Reanimated.View style={[styles.savingSegment, style]} />
+  </View>;
+}
+
+export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = [], flipped, isSubmitting, onAlreadyKnew, onBack, onFlip, onShouldLearn, progressLabel, progressValue, progressTotal, recalledLast = false, topic, translation, word, wordId }: FullscreenWordCardProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [showSlowSave, setShowSlowSave] = useState(false);
+  useEffect(() => {
+    if (!isSubmitting) {
+      const reset = setTimeout(() => setShowSlowSave(false), 0);
+      return () => clearTimeout(reset);
+    }
+    const timer = setTimeout(() => setShowSlowSave(true), 700);
+    return () => clearTimeout(timer);
+  }, [isSubmitting]);
+  const counterStyle = useProgressPulse(progressValue ?? 0, recalledLast);
   const reviewTiming = useReviewTiming(wordId);
   const displayWord = flipped ? translation : word;
   // Both sides use the same size, even when the translation is longer.
@@ -41,7 +68,8 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
       <View style={styles.inset}>
         <View style={styles.topBar}>
           <CircleButton inverse accessibilityLabel="Leave word stack" icon="arrow-left" onPress={onBack} />
-          <Text style={styles.progress}>{progressLabel}</Text>
+          <Reanimated.Text style={[styles.progress, counterStyle]}>{progressLabel}</Reanimated.Text>
+          {showSlowSave && isSubmitting ? <SavingLine /> : null}
         </View>
         {progressValue != null && progressTotal ? <ProgressBar value={progressValue} max={progressTotal} color={colors.white} trackColor="#454545" height={2} /> : null}
         <ScrollView key={revealKey} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -71,8 +99,8 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
             onRetry={reviewTiming.retry} onConfirm={(interval) => { reviewTiming.choose(interval); onAlreadyKnew(interval); }} /> : null}
           {flipped ? (
             <View style={styles.actions}>
-              <OutlineButton inverse disabled={isSubmitting} label="Not yet" accessibilityLabel="Not yet, keep learning this word" onPress={onShouldLearn} style={styles.action} />
-              <OutlineButton inverse disabled={isSubmitting} label="Know" accessibilityLabel="Know this word" onPress={() => onAlreadyKnew(reviewTiming.selected)} style={styles.action} variant="primary" />
+              <OutlineButton inverse disabled={isSubmitting} busy={isSubmitting} label="Not yet" accessibilityLabel="Not yet, keep learning this word" onPress={onShouldLearn} style={styles.action} />
+              <OutlineButton inverse disabled={isSubmitting} busy={isSubmitting} label="Know" accessibilityLabel="Know this word" onPress={() => onAlreadyKnew(reviewTiming.selected)} style={styles.action} variant="primary" />
             </View>
           ) : <OutlineButton inverse label="Flip" onPress={onFlip} />}
         </View>
@@ -85,6 +113,8 @@ const styles = StyleSheet.create({
   inset: { ...layout.page, flex: 1, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: 0 },
   topBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 48 },
   progress: { ...type.label, color: colors.onDark, fontVariant: ['tabular-nums'] },
+  savingLine: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, overflow: 'hidden' },
+  savingSegment: { width: '25%', height: 2, backgroundColor: colors.white },
   scroll: { flex: 1 },
   content: { paddingTop: spacing.xl, paddingBottom: spacing.xxl },
   metadata: { paddingBottom: spacing.xl },

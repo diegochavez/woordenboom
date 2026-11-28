@@ -23,7 +23,7 @@ export default function ReviewScreen() {
   const home = () => router.dismissTo('/home');
   if (stack.error) return <StackState title="Couldn’t load your stack." message={stack.error} actionLabel="Try again" onAction={stack.retry} secondaryLabel="Back to dashboard" onSecondary={home} />;
   if (stack.empty) return <StackState title="You’re up to date." message="Your words are scheduled for later. Come back when they’re due, or choose another category to learn something new." actionLabel="Choose categories" onAction={() => router.dismissTo('/topics')} secondaryLabel="Back to dashboard" onSecondary={home} />;
-  if (stack.complete) return <PracticeComplete title="Stack complete." total={stack.total} known={stack.known} actionLabel="Back to dashboard" onAction={home} onPracticeAgain={stack.retry} />;
+  if (stack.complete) return <PracticeComplete title="Stack complete." total={stack.total} known={stack.known} startingProgress={stack.startingProgress} actionLabel="Back to dashboard" onAction={home} onPracticeAgain={stack.retry} />;
   const question = stack.word;
   if (!question) return <StackState loading title="Getting ready." message="Preparing your word stack." secondaryLabel="Back to dashboard" onSecondary={home} />;
   const mark = (known: boolean, reviewInterval: ReviewInterval = 'auto') => stack.mark(() => postJSON<{ correctCount: number }>(`/sessions/${stack.stack?.id}/answer`, {
@@ -32,5 +32,6 @@ export default function ReviewScreen() {
   return <FullscreenWordCard meanings={question.meanings} wordId={question.wordId} example={question.example} feedback={stack.feedback}
     flipped={stack.flipped} isSubmitting={stack.submitting} onAlreadyKnew={(interval) => mark(true, interval)} onShouldLearn={() => mark(false)}
     onBack={() => router.canGoBack() ? router.back() : home()} onFlip={stack.flip}
-    progressLabel={`${stack.index + 1} / ${stack.total}`} progressValue={stack.index + 1} progressTotal={stack.total} topic={question.topic} translation={question.translation} word={question.word} />;
+    progressLabel={`${stack.index} / ${stack.total}`} progressValue={stack.index} progressTotal={stack.total} recalledLast={stack.recalledLast}
+    topic={question.topic} translation={question.translation} word={question.word} />;
 }

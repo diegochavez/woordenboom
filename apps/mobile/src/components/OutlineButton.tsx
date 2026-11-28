@@ -12,10 +12,11 @@ type OutlineButtonProps = Omit<PressableProps, 'style'> & {
   label: string;
   variant?: 'outline' | 'primary' | 'text';
   inverse?: boolean;
+  busy?: boolean;
   style?: StyleProp<ViewStyle>;
 };
-export const OutlineButton = forwardRef<ComponentRef<typeof Pressable>, OutlineButtonProps>(function OutlineButton({ disabled, icon, label, variant = 'outline', inverse = false, style, accessibilityState, onPressIn, onPressOut, ...props }, ref) {
-  const feedback = usePressFeedback(0.97, Boolean(disabled), variant === 'text');
+export const OutlineButton = forwardRef<ComponentRef<typeof Pressable>, OutlineButtonProps>(function OutlineButton({ disabled, busy = false, icon, label, variant = 'outline', inverse = false, style, accessibilityState, onPressIn, onPressOut, ...props }, ref) {
+  const feedback = usePressFeedback(variant === 'primary' ? 0.94 : 0.96, Boolean(disabled), variant === 'text', busy);
   return (
     <AnimatedPressable aria-disabled={Boolean(disabled)} accessibilityRole="button" accessibilityState={{ ...accessibilityState, disabled: Boolean(disabled) }} disabled={disabled} ref={ref}
       onPressIn={(event) => { feedback.pressIn(); onPressIn?.(event); }} onPressOut={(event) => { feedback.pressOut(); onPressOut?.(event); }}
@@ -27,7 +28,7 @@ export const OutlineButton = forwardRef<ComponentRef<typeof Pressable>, OutlineB
 });
 type CircleButtonProps = Omit<PressableProps, 'style'> & { icon: React.ComponentProps<typeof LineIcon>['name']; style?: StyleProp<ViewStyle>; inverse?: boolean };
 export const CircleButton = forwardRef<ComponentRef<typeof Pressable>, CircleButtonProps>(function CircleButton({ disabled, icon, style, inverse = false, onPressIn, onPressOut, ...props }, ref) {
-  const feedback = usePressFeedback(0.95, Boolean(disabled));
+  const feedback = usePressFeedback(0.93, Boolean(disabled));
   return (
     <AnimatedPressable aria-disabled={Boolean(disabled)} accessibilityRole="button" accessibilityLabel={icon === 'arrow-left' ? 'Back' : undefined} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} ref={ref}
       onPressIn={(event) => { feedback.pressIn(); onPressIn?.(event); }} onPressOut={(event) => { feedback.pressOut(); onPressOut?.(event); }}

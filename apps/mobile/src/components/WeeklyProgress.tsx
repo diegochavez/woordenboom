@@ -1,15 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { WeekProgress } from '@/lib/progress';
+import { masteryMilestones } from '@/lib/progressMoments';
 import { colors, spacing, type } from '@/lib/theme';
 
-const milestones = [25, 100, 250, 500, 1000];
 function localDate(value: string) {
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day, 12);
 }
 
 export function WeeklyProgress({ week, masteredWords }: { week: WeekProgress; masteredWords: number }) {
-  const next = milestones.find((value) => value > masteredWords);
+  const next = masteryMilestones.find((value) => value > masteredWords);
   const daysPracticed = week.days.filter((day) => day.distinctWords > 0).length;
   return <View style={styles.section}>
     <View style={styles.heading}>

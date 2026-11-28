@@ -50,7 +50,7 @@ Do not add simulated audio buttons, noninteractive tabs, confetti, or spatial mo
 | `/knowledge-map` | Short explanation, unboxed totals, responsive map grid and legend |
 | `/review` | Black card, Dutch first, English on reveal, labeled Not yet / Know decisions |
 | `/knowledge-range` | Same card and decisions, with available example translation |
-| Completion | White canvas, saved-progress explanation, known / still learning counts, return and restart actions |
+| Completion | White canvas, drawn check, large practiced count, recalled / to revisit totals, genuine goal or mastery moment, return and restart actions |
 | `/disclaimer` | Same header and spacing, readable original attribution and license text |
 | Loading / error / empty | Shared open layout, plain explanation, retry or exit where applicable |
 
@@ -67,6 +67,8 @@ This anchor is a product-specific recommendation for repeated recall. The reduce
 ## State and navigation
 
 A zero-word response is empty, never complete. Saving locks the answer controls immediately. Failed saves keep the current word and allow retry. Outstanding requests cannot advance a reloaded or unmounted stack. Returning from completion dismisses to the existing dashboard/map; both refresh on focus. Authentication restoration must not discard the requested route.
+
+The practice counter and line mean answers saved, so they begin at `0 / total` and advance only after the API confirms an answer. Never show an optimistic fill for a pending save. Press feedback acknowledges the tap immediately. Routine saves need no loading copy; after 700 ms, a separate two-point indeterminate line appears at the top. A failed save removes that line, preserves the word and count, and shows a readable retry message beside the answer controls.
 
 Safe-area insets come from `react-native-safe-area-context`. Scrollable content owns its padding; bottom controls sit inside the safe area. No fixed-height completion screens or absolutely positioned answer docks.
 
@@ -89,12 +91,17 @@ The semantic registry lives in `LineIcon.tsx`. Explicit imports in
 `src/lib/iconoir.js` select only the used icons from pinned version 7.12.1; avoid
 the package barrel, which adds the entire catalog to Metro builds.
 
-Motion tokens live in `useMotion.ts`: filled and outlined buttons press to 97%
-scale in 70 ms and spring back in 180 ms; circular buttons press to 95%.
-Text controls use opacity over 110 ms. Category checks fade and spring over
-180 ms. The word reveal stays at 160 ms, review sheet entry at 180 ms,
-and saved completion fades and rises 6 points over 200 ms. Updated progress
-fills move over 220 ms. Initial progress renders at its actual value.
+Motion tokens live in `useMotion.ts`: primary, outlined and circular buttons
+compress immediately to 94%, 96% and 93% respectively, then rebound with a
+short spring clamped to 102%. Text controls use opacity over 110 ms. Category
+checks fade and spring over 180 ms. The word reveal stays at 160 ms and the
+review sheet entry at 180 ms. Saved progress moves over 280 ms; successful
+recall briefly pulses the counter and uses a light haptic, while "Not yet" stays
+neutral. Initial progress renders at its actual value. The completion check
+draws over about 380 ms while the result fades and rises 10 points. Actions
+remain available throughout. No points, streaks, confetti or audio are added.
+Mastery and daily-goal moments appear only when a before-and-after summary
+proves that the stack crossed the threshold on the same local day.
 There is no staggered map entrance. Sheet dismissal and actions remain immediate.
 One shared native preference subscription disables motion when Reduce Motion
 is enabled, including changes while the app is open. Reanimated powers the
