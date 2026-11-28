@@ -22,6 +22,7 @@ export { default as Page } from '../../node_modules/iconoir-react-native/dist/es
 export { default as Phone } from '../../node_modules/iconoir-react-native/dist/esm/regular/Phone.mjs';
 export { default as Restart } from '../../node_modules/iconoir-react-native/dist/esm/regular/Restart.mjs';
 export { default as Settings } from '../../node_modules/iconoir-react-native/dist/esm/regular/Settings.mjs';
+export { default as SoundHigh } from '../../node_modules/iconoir-react-native/dist/esm/regular/SoundHigh.mjs';
 export { default as Shield } from '../../node_modules/iconoir-react-native/dist/esm/regular/Shield.mjs';
 export { default as Suitcase } from '../../node_modules/iconoir-react-native/dist/esm/regular/Suitcase.mjs';
 export { default as Tools } from '../../node_modules/iconoir-react-native/dist/esm/regular/Tools.mjs';

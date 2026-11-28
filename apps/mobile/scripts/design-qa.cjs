@@ -75,7 +75,7 @@ const questions = [
     await page.setViewportSize({width,height:812});
     await go(page,'/home','Your daily practice');await noOverflow(page,`home ${width}`);await shot(page,`01-dashboard-${width}`);await page.getByText('Learning strength',{exact:true}).scrollIntoViewIfNeeded();await shot(page,`01-dashboard-detail-${width}`);await noOverflow(page,`dashboard detail ${width}`);
     await go(page,'/topics','Choose your categories.');await noOverflow(page,`topics ${width}`);await shot(page,`02-categories-${width}`);
-    await page.getByRole('checkbox',{name:/Daily Basics/}).click();await page.getByRole('button',{name:'Start practice',exact:true}).click();await page.getByText('gemeente',{exact:true}).filter({visible:true}).waitFor();
+    await page.getByRole('checkbox',{name:/Daily Basics/}).click();await page.getByRole('button',{name:'Start practice',exact:true}).click();await page.waitForURL('**/review*');await page.getByTestId('study-word').filter({hasText:'gemeente'}).waitFor();
     assert.equal(await page.getByText('municipality',{exact:true}).filter({visible:true}).count(),0,'Translation must be hidden on front');
     const frontBox = await page.getByTestId('study-word').filter({visible:true}).boundingBox();
     await noOverflow(page,`word ${width}`);await shot(page,`03-study-front-${width}`);
@@ -87,7 +87,7 @@ const questions = [
     assert.ok(Math.abs(frontBox.y - nextBox.y) < 1, 'Next word must preserve word height');
     for(const answer of ['Not yet, keep learning this word','Know this word']){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:answer,exact:true}).click();}
     await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await noOverflow(page,`completion ${width}`);await shot(page,`06-stack-complete-${width}`);assert.match(await page.getByText('known',{exact:true}).filter({visible:true}).locator('..').innerText(),/2/);assert.match(await page.getByText('still learning',{exact:true}).filter({visible:true}).locator('..').innerText(),/1/);
-    await page.getByRole('button',{name:'Practice again',exact:true}).click();await page.getByText('1 / 3',{exact:true}).filter({visible:true}).waitFor();
+    await page.getByRole('button',{name:'Practice another stack',exact:true}).click();await page.getByText('1 / 3',{exact:true}).filter({visible:true}).waitFor();
     await go(page,'/knowledge-map','Your Dutch, word by word.');await noOverflow(page,`map ${width}`);await shot(page,`07-map-${width}`);
     const rangeButton=page.getByRole('button',{name:/Words 1 to 100,/});
     const target=await rangeButton.boundingBox();
@@ -154,7 +154,7 @@ const questions = [
   await page.getByText('Choose your categories.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Start practice'}).click();await page.getByText('1 / 3',{exact:true}).filter({visible:true}).waitFor();
   await new Promise(resolve=>setTimeout(resolve,500));assert.equal(await page.getByText('1 / 3',{exact:true}).filter({visible:true}).count(),1);state.slow=false;
   for(let i=0;i<3;i++){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:'Know this word',exact:true}).click();}
-  await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Practice again'}).scrollIntoViewIfNeeded();await shot(page,'17-completion-short-screen');await noOverflow(page,'short completion');
+  await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Practice another stack'}).scrollIntoViewIfNeeded();await shot(page,'17-completion-short-screen');await noOverflow(page,'short completion');
   results.push('Login email recovery, verification form, onboarding, short screens, selection limit and pending-save navigation checked.');
   assert.equal(results.filter(result=>typeof result==='object').length,0,'No browser runtime errors expected');
 

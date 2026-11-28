@@ -12,19 +12,8 @@ import { getJSON } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { LearningFilters, Topic } from '@/lib/learning';
 import { subscribeToProgressChanges } from '@/lib/progressEvents';
+import { ProgressSummary } from '@/lib/progress';
 import { colors, layout, spacing, type } from '@/lib/theme';
-
-type Progress = {
-  totalWords: number;
-  reviewedWords: number;
-  masteredWords: number;
-  dueWords: number;
-  topicsTotal: number;
-  topicsStarted: number;
-  dailyGoal: number;
-  dailyDone: number;
-  strengthScore: number;
-};
 
 type KnowledgeMap = {
   availableWords: number;
@@ -37,7 +26,7 @@ type KnowledgeMap = {
 
 export default function HomeScreen() {
   const { logout, user } = useAuth();
-  const [progress, setProgress] = useState<Progress | null>(null);
+  const [progress, setProgress] = useState<ProgressSummary | null>(null);
   const [knowledgeMap, setKnowledgeMap] = useState<KnowledgeMap | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [error, setError] = useState('');
@@ -55,7 +44,7 @@ export default function HomeScreen() {
       setError('');
       // The daily total can update immediately, even if map/category reads are slow.
       const results = await Promise.allSettled([
-        getJSON<Progress>('/progress/summary').then((result) => { if (isCurrent()) setProgress(result); }),
+        getJSON<ProgressSummary>('/progress/summary').then((result) => { if (isCurrent()) setProgress(result); }),
         getJSON<LearningFilters>('/topics').then((result) => { if (isCurrent()) setTopics(result.topics.filter((topic) => topic.isAvailable)); }),
         getJSON<KnowledgeMap>('/knowledge-map').then((result) => { if (isCurrent()) setKnowledgeMap(result); }),
       ]);
@@ -112,7 +101,7 @@ export default function HomeScreen() {
               <Text style={styles.heroText}>words practiced today</Text>
               <ProgressBar value={progress.dailyDone} max={progress.dailyGoal} color={colors.ink} height={4} />
               <View style={styles.practiceActions}>
-                <Text style={styles.practiceCategory}>General vocabulary</Text>
+                <Text style={styles.practiceCategory}>General vocabulary{progress.dueWords > 0 ? ` · ${progress.dueWords} due now` : ''}</Text>
                 <Link href={{ pathname: '/review', params: { topics: 'general-vocabulary' } }} asChild>
                   <OutlineButton icon="learning" variant="primary" label="Start practice" accessibilityHint="Practice General vocabulary" />
                 </Link>

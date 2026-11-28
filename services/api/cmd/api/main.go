@@ -903,12 +903,14 @@ func (a *app) knowledgeMapMarkWordHandler(w http.ResponseWriter, r *http.Request
 func (a *app) progressSummaryHandler(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r.Context())
 	var reviewedCount, masteredCount, dueCount, topicsStarted, strengthScore, dailyDone, dailyGoal int
+	var nextReviewAt *time.Time
 	err := a.db.QueryRow(r.Context(), `
 		SELECT count(*), count(*) FILTER (WHERE status = 'mastered'),
 		       count(*) FILTER (WHERE NOT review_paused AND next_review_at IS NOT NULL AND next_review_at <= now()),
-		       count(DISTINCT topic_slug), COALESCE(round(avg(strength)), 0)::int
+		       count(DISTINCT topic_slug), COALESCE(round(avg(strength)), 0)::int,
+		       min(next_review_at) FILTER (WHERE NOT review_paused)
 		FROM user_word_progress WHERE user_id = $1
-	`, user.ID).Scan(&reviewedCount, &masteredCount, &dueCount, &topicsStarted, &strengthScore)
+	`, user.ID).Scan(&reviewedCount, &masteredCount, &dueCount, &topicsStarted, &strengthScore, &nextReviewAt)
 	if err != nil {
 		a.serverError(w, "load progress summary", err)
 		return
@@ -954,6 +956,7 @@ func (a *app) progressSummaryHandler(w http.ResponseWriter, r *http.Request) {
 		"dailyGoal":     dailyGoal,
 		"dailyDone":     dailyDone,
 		"strengthScore": strengthScore,
+		"nextReviewAt": nextReviewAt,
 	})
 }
 

@@ -45,9 +45,15 @@ func TestDailyPracticeIncludesMapAndSession(t *testing.T) {
 		t.Helper()
 		w := httptest.NewRecorder()
 		a.progressSummaryHandler(w, request("GET", ""))
-		var result struct{ DailyDone int }
+		var result struct {
+			DailyDone int
+			NextReviewAt *time.Time
+		}
 		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.DailyDone != want {
 			t.Fatalf("want dailyDone=%d, got %s", want, w.Body.String())
+		}
+		if want > 0 && result.NextReviewAt == nil {
+			t.Fatalf("expected a scheduled review after practice: %s", w.Body.String())
 		}
 	}
 	var wordID string

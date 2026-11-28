@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { PropsWithChildren } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleButton, OutlineButton } from '@/components/OutlineButton';
 import { ReviewInterval, ReviewTimingControl, useReviewTiming } from '@/components/ReviewTiming';
+import { ProgressBar } from '@/components/ProgressBar';
+import { useDutchSpeech } from '@/hooks/useDutchSpeech';
 import { motion, useReveal } from '@/hooks/useMotion';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
@@ -13,7 +15,7 @@ type FullscreenWordCardProps = {
   meanings?: WordMeaning[];
   cefrLevel?: string; example?: string; feedback?: string;
   flipped: boolean; isSubmitting?: boolean; onAlreadyKnew: (interval?: ReviewInterval) => void; onBack: () => void;
-  onFlip: () => void; onShouldLearn: () => void; progressLabel?: string;
+  onFlip: () => void; onShouldLearn: () => void; progressLabel?: string; progressValue?: number; progressTotal?: number;
   topic: string; translation: string; word: string; wordId: string;
 };
 
@@ -22,10 +24,11 @@ function WordReveal({ children }: PropsWithChildren) {
   return <Animated.View testID="word-reveal" style={[styles.wordBlock, { opacity }]}>{children}</Animated.View>;
 }
 
-export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = [], flipped, isSubmitting, onAlreadyKnew, onBack, onFlip, onShouldLearn, progressLabel, topic, translation, word, wordId }: FullscreenWordCardProps) {
+export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = [], flipped, isSubmitting, onAlreadyKnew, onBack, onFlip, onShouldLearn, progressLabel, progressValue, progressTotal, topic, translation, word, wordId }: FullscreenWordCardProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reviewTiming = useReviewTiming(wordId);
+  const speech = useDutchSpeech(word);
   const displayWord = flipped ? translation : word;
   // Both sides use the same size, even when the translation is longer.
   const longestWord = Math.max(...`${word} ${translation}`.split(/\s+/).map((part) => part.length), 1);
@@ -42,6 +45,7 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
           <CircleButton inverse accessibilityLabel="Leave word stack" icon="arrow-left" onPress={onBack} />
           <Text style={styles.progress}>{progressLabel}</Text>
         </View>
+        {progressValue != null && progressTotal ? <ProgressBar value={progressValue} max={progressTotal} color={colors.white} trackColor="#454545" height={2} /> : null}
         <ScrollView key={revealKey} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={[styles.metadata, { minHeight: wordOffset }]}>
             <Text style={styles.language}>{flipped ? 'English' : 'Dutch'}</Text>
@@ -50,6 +54,12 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
           <WordReveal>
             <Text testID="study-word" selectable style={[styles.word, { fontSize: wordSize }]}>{displayWord}</Text>
             {flipped ? <Text style={styles.original}>{word}</Text> : null}
+            <View style={styles.speechBlock}>
+              <OutlineButton inverse icon="sound" variant="text" label="Hear Dutch" accessibilityLabel={`Hear ${word} in Dutch`}
+                accessibilityHint="Plays the Dutch word. On iPhone, turn off silent mode to hear it." onPress={() => { void speech.play(); }} style={styles.speechButton} />
+              {speech.error ? <Text accessibilityLiveRegion="polite" style={styles.speechNote}>{speech.error}</Text> : null}
+              {speech.played && Platform.OS === 'ios' ? <Text style={styles.speechNote}>No sound? Turn off silent mode.</Text> : null}
+            </View>
             {flipped && meanings.length ? <View testID="dutch-definitions" style={styles.definitions}>
               <Text accessibilityRole="header" style={styles.definitionHeading}>Betekenis in het Nederlands</Text>
               {meanings.map((meaning, index) => <View key={`${index}:${meaning.english}`} style={styles.meaning}>
@@ -89,6 +99,8 @@ const styles = StyleSheet.create({
   language: { ...type.label, color: colors.onDark },
   topic: { ...type.caption, color: colors.onDarkMuted, marginTop: spacing.xs },
   wordBlock: { gap: spacing.lg },
+  speechBlock: { alignItems: 'flex-start' }, speechButton: { paddingHorizontal: 0 },
+  speechNote: { ...type.caption, color: colors.onDarkMuted },
   word: { ...type.display, color: colors.onDark, lineHeight: 54 },
   original: { ...type.body, color: colors.onDarkMuted },
   definitions: { gap: spacing.lg, marginTop: spacing.sm },
