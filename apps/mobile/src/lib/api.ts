@@ -25,6 +25,10 @@ export async function postJSON<T>(path: string, body: unknown): Promise<T> {
   return requestJSON<T>(path, { method: 'POST', body: JSON.stringify(body) });
 }
 
+export async function patchJSON<T>(path: string, body: unknown): Promise<T> {
+  return requestJSON<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
 export async function postPublicJSON<T>(path: string, body: unknown): Promise<T> {
   return requestJSON<T>(path, { method: 'POST', body: JSON.stringify(body) }, false);
 }

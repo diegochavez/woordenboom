@@ -46,7 +46,7 @@ func TestDailyPracticeIncludesMapAndSession(t *testing.T) {
 		w := httptest.NewRecorder()
 		a.progressSummaryHandler(w, request("GET", ""))
 		var result struct {
-			DailyDone int
+			DailyDone    int
 			NextReviewAt *time.Time
 		}
 		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.DailyDone != want {
@@ -76,7 +76,11 @@ func TestDailyPracticeIncludesMapAndSession(t *testing.T) {
 	mark("should_learn")
 	daily(1) // Distinct words, not button taps.
 	// A map word last practiced yesterday must not count today.
-	if _, err := db.Exec(ctx, `UPDATE user_word_progress SET last_seen_at=date_trunc('day',now())-interval '1 second' WHERE user_id=$1`, userID); err != nil {
+	start, _, err := localDayBounds(time.Now(), "Europe/Amsterdam")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE practice_activity SET practiced_at=$2 WHERE user_id=$1`, userID, start.Add(-time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	daily(0)
@@ -104,6 +108,17 @@ func TestDailyPracticeIncludesMapAndSession(t *testing.T) {
 	wordID = q.WordID
 	mark("already_knew")
 	daily(1) // Same word through both paths counts once.
+	weekResponse := httptest.NewRecorder()
+	a.weeklyProgressHandler(weekResponse, request("GET", ""))
+	var week struct {
+		Days []struct {
+			Date          string
+			DistinctWords int
+		}
+	}
+	if weekResponse.Code != 200 || json.Unmarshal(weekResponse.Body.Bytes(), &week) != nil || len(week.Days) != 7 || week.Days[6].DistinctWords != 1 {
+		t.Fatalf("weekly distinct count should include the saved session and map answer once: %s", weekResponse.Body.String())
+	}
 	// Progress responses must not reuse a cached total.
 	token, err := a.createAccessToken(userID, "test@example.test")
 	if err != nil {

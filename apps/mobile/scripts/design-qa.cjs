@@ -21,7 +21,7 @@ const questions = [
   async function setup({auth=true,profile=true}={}) {
     const context=await browser.newContext({viewport:{width:375,height:812}});
     if(auth) await context.addInitScript(()=>{localStorage.setItem('woordenboom.accessToken','qa-fixture');localStorage.setItem('woordenboom.refreshToken','qa-fixture');});
-    const state={answers:0,known:0,progressLoads:0,mapLoads:0,empty:false,failAnswer:false,failLoad:false,slow:false};
+    const state={answers:0,known:0,goal:10,timeZone:'Europe/Amsterdam',progressLoads:0,mapLoads:0,empty:false,failAnswer:false,failLoad:false,slow:false};
     await context.route('**/*', async route=>{
       const url=new URL(route.request().url());
       if(url.port!=='8080') return route.continue();
@@ -31,7 +31,9 @@ const questions = [
       else if(p==='/topics') body={topics,cefrLevels:[{level:'A1',isAvailable:true},{level:'A2',isAvailable:true}]};
       else if(p==='/topics/preview') body={wordCount:3,words:questions.map(q=>({...q,id:q.wordId}))};
       else if(p.endsWith('/words')&&p.startsWith('/topics/')) body={words:questions.map(q=>({...q,id:q.wordId}))};
-      else if(p==='/progress/summary'){ state.progressLoads++; body={dailyDone:state.answers,dailyGoal:10,dueWords:13,masteredWords:3,topicsStarted:3,reviewedWords:72,totalWords:193,strengthScore:38}; }
+      else if(p==='/progress/summary'){ state.progressLoads++; body={dailyDone:state.answers,dailyGoal:state.goal,dueWords:13,nextReviewAt:new Date(Date.now()+86400000).toISOString(),timeZone:state.timeZone,masteredWords:3,topicsStarted:3,reviewedWords:72,totalWords:193,strengthScore:38}; }
+      else if(p==='/progress/week') body={timeZone:state.timeZone,days:Array.from({length:7},(_,i)=>{const day=new Date();day.setDate(day.getDate()+i-6);return {date:`${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`,distinctWords:i===6?state.answers:0};})};
+      else if(p==='/profile/preferences'){const data=route.request().postDataJSON();state.goal=data.dailyGoal??state.goal;state.timeZone=data.timeZone??state.timeZone;body={dailyGoal:state.goal,timeZone:state.timeZone};}
       else if(p==='/knowledge-map') {state.mapLoads++;body={availableWords:193,knownWords:3+state.known,learningWords:69,totalWords:2000,ranges:Array.from({length:20},(_,i)=>({startRank:i*100+1,endRank:(i+1)*100,total:100,available:i<6?30:0,known:i<6?i*3:0,learning:i<6?i*5:0}))};}
       else if(p.startsWith('/knowledge-map/ranges/')) body={words:state.empty?[]:questions.map(q=>({...q,id:q.wordId,englishExample:'An example sentence.',cefrLevel:'A2'}))};
       else if(p==='/sessions/next') {state.lastTopicSlugs=route.request().postDataJSON().topicSlugs;if(state.failLoad){status=503;body={error:'unavailable'};} else {state.known=0;body={id:'test-session',questions:state.empty?[]:questions};}}
@@ -53,6 +55,15 @@ const questions = [
   async function noOverflow(page,label){const over=await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(el=>{const b=el.getBoundingClientRect();const s=getComputedStyle(el);return b.width>0&&s.position!=='absolute'&&(b.right>innerWidth+2||b.left<-2)}).map(el=>el.textContent?.slice(0,70)));assert.equal(over.length,0,`${label}: ${over.join(';')}`);}
   const {page,state}=await setup();
   await go(page,'/home','Your daily practice');
+  await page.getByText('This week',{exact:true}).waitFor();
+  await page.getByRole('link',{name:'Preferences'}).click();await page.getByText('Make it yours.',{exact:true}).waitFor();
+  await page.getByRole('radio',{name:'5 words per day'}).click();assert.equal(state.goal,5);
+  await page.getByRole('button',{name:'Enable reminders'}).click();
+  await page.getByText('Reminders are available in the iPhone app.').waitFor();
+  await noOverflow(page,'preferences 375');await shot(page,'00-preferences-375');
+  await page.setViewportSize({width:320,height:568});await noOverflow(page,'preferences 320');await shot(page,'00-preferences-320');
+  await page.setViewportSize({width:375,height:812});
+  await go(page,'/home','Your daily practice');await page.getByText(' / 5',{exact:false}).first().waitFor();
   await page.getByRole('link',{name:'Start practice',exact:true}).click();
   await page.getByText('1 / 3',{exact:true}).filter({visible:true}).waitFor();
   assert.deepEqual(state.lastTopicSlugs,['general-vocabulary']);
@@ -77,6 +88,7 @@ const questions = [
     await go(page,'/topics','Choose your categories.');await noOverflow(page,`topics ${width}`);await shot(page,`02-categories-${width}`);
     await page.getByRole('checkbox',{name:/Daily Basics/}).click();await page.getByRole('button',{name:'Start practice',exact:true}).click();await page.waitForURL('**/review*');await page.getByTestId('study-word').filter({hasText:'gemeente'}).waitFor();
     assert.equal(await page.getByText('municipality',{exact:true}).filter({visible:true}).count(),0,'Translation must be hidden on front');
+    await page.getByRole('button',{name:'Hear gemeente in Dutch'}).waitFor();
     const frontBox = await page.getByTestId('study-word').filter({visible:true}).boundingBox();
     await noOverflow(page,`word ${width}`);await shot(page,`03-study-front-${width}`);
     await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByText('municipality',{exact:true}).filter({visible:true}).waitFor();await noOverflow(page,`answer ${width}`);await shot(page,`04-study-back-${width}`);

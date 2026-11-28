@@ -87,9 +87,11 @@ func (a *app) updateWordProgressWithTiming(ctx context.Context, tx pgx.Tx, userI
 	}
 	var streak int
 	var paused bool
-	if err := tx.QueryRow(ctx, `SELECT review_streak,review_paused FROM user_word_progress WHERE user_id=$1 AND word_key=$2 FOR UPDATE`, userID, wordID).Scan(&streak, &paused); err != nil {
+	var nextReviewAt *time.Time
+	if err := tx.QueryRow(ctx, `SELECT review_streak,review_paused,next_review_at FROM user_word_progress WHERE user_id=$1 AND word_key=$2 FOR UPDATE`, userID, wordID).Scan(&streak, &paused, &nextReviewAt); err != nil {
 		return err
 	}
+	wasDue := !paused && nextReviewAt != nil && !nextReviewAt.After(time.Now())
 	if !correct {
 		// Forgetting resumes paused words and resets consecutive recall growth.
 		choice = "10m"
@@ -111,5 +113,9 @@ func (a *app) updateWordProgressWithTiming(ctx context.Context, tx pgx.Tx, userI
         review_paused=$5,interval_days=$6/1440,
         last_seen_at=now(),next_review_at=CASE WHEN $5 THEN NULL ELSE now()+$6*interval '1 minute' END,updated_at=now()
         WHERE user_id=$1 AND word_key=$2`, userID, wordID, topicSlug, correct, choice == "paused", minutes)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO practice_activity(user_id,word_key,was_due,was_correct) VALUES($1,$2,$3,$4)`, userID, wordID, wasDue, correct)
 	return err
 }

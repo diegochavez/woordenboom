@@ -1,6 +1,7 @@
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 
 import { clearTokens, getJSON, getStoredRefreshToken, postPublicJSON, saveTokens, setAuthenticationLostHandler } from '@/lib/api';
+import { cancelReviewReminders } from '@/lib/reminders';
 
 export type AuthUser = {
   id: string;
@@ -30,7 +31,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
 
   useEffect(() => {
-    setAuthenticationLostHandler(() => setUser(null));
+    setAuthenticationLostHandler(() => { setUser(null); void cancelReviewReminders().catch(() => {}); });
 
     async function restoreSession() {
       try {
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
       } catch {
         await clearTokens();
+        await cancelReviewReminders().catch(() => {});
         setUser(null);
       } finally {
         setIsLoading(false);
@@ -55,6 +57,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
 
   async function logout() {
+    await cancelReviewReminders().catch(() => {});
     const refreshToken = await getStoredRefreshToken();
     if (refreshToken) {
       try {

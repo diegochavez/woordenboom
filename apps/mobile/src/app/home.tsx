@@ -7,12 +7,14 @@ import { iconForTopic } from '@/components/LineIcon';
 import { CategoryListItem } from '@/components/CategoryListItem';
 import { KnowledgeMapPreview } from '@/components/KnowledgeMapPreview';
 import { ProgressBar } from '@/components/ProgressBar';
-import { OutlineButton } from '@/components/OutlineButton';
+import { CircleButton, OutlineButton } from '@/components/OutlineButton';
+import { WeeklyProgress } from '@/components/WeeklyProgress';
 import { getJSON } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { LearningFilters, Topic } from '@/lib/learning';
 import { subscribeToProgressChanges } from '@/lib/progressEvents';
-import { ProgressSummary } from '@/lib/progress';
+import { syncReviewReminder } from '@/lib/reminders';
+import { getProgressSummary, ProgressSummary, WeekProgress } from '@/lib/progress';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
 type KnowledgeMap = {
@@ -25,8 +27,10 @@ type KnowledgeMap = {
 };
 
 export default function HomeScreen() {
-  const { logout, user } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [progress, setProgress] = useState<ProgressSummary | null>(null);
+  const [week, setWeek] = useState<WeekProgress | null>(null);
   const [knowledgeMap, setKnowledgeMap] = useState<KnowledgeMap | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [error, setError] = useState('');
@@ -44,7 +48,14 @@ export default function HomeScreen() {
       setError('');
       // The daily total can update immediately, even if map/category reads are slow.
       const results = await Promise.allSettled([
-        getJSON<ProgressSummary>('/progress/summary').then((result) => { if (isCurrent()) setProgress(result); }),
+        getProgressSummary().then(async (result) => {
+          if (isCurrent()) {
+            setProgress(result);
+            if (userId) void syncReviewReminder(userId, result).catch(() => {});
+          }
+          const weekly = await getJSON<WeekProgress>('/progress/week');
+          if (isCurrent()) setWeek(weekly);
+        }),
         getJSON<LearningFilters>('/topics').then((result) => { if (isCurrent()) setTopics(result.topics.filter((topic) => topic.isAvailable)); }),
         getJSON<KnowledgeMap>('/knowledge-map').then((result) => { if (isCurrent()) setKnowledgeMap(result); }),
       ]);
@@ -63,8 +74,7 @@ export default function HomeScreen() {
     refresh();
     return () => { active = false; refreshDashboard.current = null; unsubscribe(); subscription.remove(); };
   // A different account must start a fresh dashboard request.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]));
+  }, [userId]));
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -75,7 +85,7 @@ export default function HomeScreen() {
             <Text style={styles.kicker}>Woordenboom</Text>
             <Text style={styles.greeting}>{user?.displayName ? `Hello, ${user.displayName}.` : 'Hello there.'}</Text>
           </View>
-          <OutlineButton label="Log out" variant="text" onPress={logout} style={styles.logoutButton} />
+          <Link href="/preferences" asChild><CircleButton icon="settings" accessibilityLabel="Preferences" /></Link>
         </View>
 
         {!progress && !error ? (
@@ -126,6 +136,8 @@ export default function HomeScreen() {
               </View>
             </View>
 
+            {week ? <WeeklyProgress week={week} masteredWords={progress.masteredWords} /> : null}
+
             {knowledgeMap ? (
               <Link href="/knowledge-map" asChild>
                 <Pressable accessibilityRole="link" accessibilityLabel="Open knowledge map">
@@ -168,7 +180,7 @@ const styles = StyleSheet.create({
   safeArea: layout.screen, container: layout.page,
   topBar: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
   greetingBlock: { flex: 1, minWidth: 0 }, kicker: type.caption,
-  greeting: { ...type.heading, marginTop: spacing.sm }, logoutButton: { minHeight: 44 },
+  greeting: { ...type.heading, marginTop: spacing.sm },
   heroCard: { gap: spacing.lg, paddingVertical: spacing.lg }, heroBadgeText: type.body,
   heroTitle: { ...type.display, fontSize: 88, lineHeight: 96, letterSpacing: -5, fontVariant: ['tabular-nums'] },
   heroGoal: { fontSize: 32, letterSpacing: -1, color: colors.muted },

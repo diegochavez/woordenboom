@@ -210,7 +210,9 @@ func main() {
 	mux.Handle("GET /knowledge-map/ranges/{start}", application.requireAuth(http.HandlerFunc(application.knowledgeMapRangeHandler)))
 	mux.Handle("POST /knowledge-map/words/{id}/mark", application.requireAuth(http.HandlerFunc(application.knowledgeMapMarkWordHandler)))
 	mux.Handle("GET /progress/summary", application.requireAuth(http.HandlerFunc(application.progressSummaryHandler)))
+	mux.Handle("GET /progress/week", application.requireAuth(http.HandlerFunc(application.weeklyProgressHandler)))
 	mux.Handle("POST /profile", application.requireAuth(http.HandlerFunc(application.profileHandler)))
+	mux.Handle("PATCH /profile/preferences", application.requireAuth(http.HandlerFunc(application.profilePreferencesHandler)))
 	mux.Handle("GET /words/{id}/review-timing", application.requireAuth(http.HandlerFunc(application.reviewTimingHandler)))
 	mux.Handle("GET /sessions/next", application.requireAuth(http.HandlerFunc(application.nextSessionHandler)))
 	mux.Handle("POST /sessions/next", application.requireAuth(http.HandlerFunc(application.createSessionHandler)))
@@ -925,21 +927,27 @@ func (a *app) progressSummaryHandler(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "load active categories", err)
 		return
 	}
-	// Both session answers and map practice update this per-word row in their
-	// save transaction. Session events alone omit every map practice answer.
+	preferences, err := a.loadUserPreferences(r, user.ID)
+	if err != nil {
+		a.serverError(w, "load progress preferences", err)
+		return
+	}
+	start, end, err := localDayBounds(time.Now(), preferences.TimeZone)
+	if err != nil {
+		a.serverError(w, "calculate local practice day", err)
+		return
+	}
+	// Practice activity includes both session and map answers, counting each
+	// word only once within the learner's local calendar day.
 	err = a.db.QueryRow(r.Context(), `
-		SELECT count(*) FROM user_word_progress
-		WHERE user_id = $1 AND last_seen_at >= date_trunc('day', now())
-		  AND correct_count + wrong_count > 0
-	`, user.ID).Scan(&dailyDone)
+		SELECT count(DISTINCT word_key) FROM practice_activity
+		WHERE user_id = $1 AND practiced_at >= $2 AND practiced_at < $3
+	`, user.ID, start, end).Scan(&dailyDone)
 	if err != nil {
 		a.serverError(w, "load daily progress", err)
 		return
 	}
-	if err := a.db.QueryRow(r.Context(), `SELECT COALESCE((SELECT daily_goal FROM user_profiles WHERE user_id = $1), 10)`, user.ID).Scan(&dailyGoal); err != nil {
-		a.serverError(w, "load daily goal", err)
-		return
-	}
+	dailyGoal = preferences.DailyGoal
 	totalWords, err := a.totalAvailableWordCount(r.Context())
 	if err != nil {
 		a.serverError(w, "load available word count", err)
@@ -956,7 +964,8 @@ func (a *app) progressSummaryHandler(w http.ResponseWriter, r *http.Request) {
 		"dailyGoal":     dailyGoal,
 		"dailyDone":     dailyDone,
 		"strengthScore": strengthScore,
-		"nextReviewAt": nextReviewAt,
+		"nextReviewAt":  nextReviewAt,
+		"timeZone":      preferences.TimeZone,
 	})
 }
 

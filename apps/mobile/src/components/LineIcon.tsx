@@ -10,7 +10,7 @@ import { colors } from '@/lib/theme';
 const icons = {
   'arrow-left': NavArrowLeft, book: BookStack, check: Check, 'chevron-right': NavArrowRight,
   flip: Restart, map: MapIcon, 'thumbs-down': ThumbsDown, 'thumbs-up': ThumbsUp, x: Xmark,
-  learning: Learning, categories: ListSelect, clock: Clock, home: HomeSimple, sound: SoundHigh,
+  learning: Learning, categories: ListSelect, clock: Clock, home: HomeSimple, sound: SoundHigh, settings: Settings,
   health: HealthShield, food: Cart, transport: Bus, work: Suitcase, bank: Bank,
   school: GraduationCap, repair: Tools, computer: Computer, government: Bank,
   documents: Page, legal: Shield, news: Page, utilities: Flash, emergency: Shield,
