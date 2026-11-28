@@ -1,19 +1,20 @@
-import { Animated, ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OutlineButton } from '@/components/OutlineButton';
 import { LineIcon } from '@/components/LineIcon';
-import { motion, useReveal } from '@/hooks/useMotion';
+import { useCompletionMotion } from '@/hooks/useMotion';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
 type Props = { title: string; message: string; loading?: boolean; complete?: boolean; total?: number; known?: number;
   goalLine?: string; nextReviewLine?: string;
   actionLabel?: string; onAction?: () => void; secondaryLabel?: string; onSecondary?: () => void };
 export function StackState({ title, message, loading, complete, total = 0, known = 0, goalLine, nextReviewLine, actionLabel, onAction, secondaryLabel, onSecondary }: Props) {
-  const opacity = useReveal(complete ? motion.complete : 0);
+  const completionStyle = useCompletionMotion(Boolean(complete));
   return (
     <SafeAreaView style={layout.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Animated.View key={complete ? 'complete' : 'state'} style={[styles.copy, { opacity: complete ? opacity : 1 }]}>
+        <Animated.View key={complete ? 'complete' : 'state'} style={[styles.copy, complete && completionStyle]}>
           {complete ? <LineIcon name="check" size={24} /> : null}
           {loading ? <ActivityIndicator color={colors.ink} /> : null}
           {complete ? <Text style={type.label}>{total} words practiced</Text> : null}

@@ -43,10 +43,10 @@ type Props = {
 };
 export function ReviewTimingControl({ word, timing, error, selected, disabled, onRetry, onConfirm }: Props) {
   const [visible, setVisible] = useState(false);
-  const [draft, setDraft] = useState<ReviewInterval>('1d');
+  const [draft, setDraft] = useState<ReviewInterval>('3d');
   const insets = useSafeAreaInsets();
-  const effective = selected === 'auto' ? timing?.recommendedInterval ?? '1d' : selected;
-  const label = options.find((option) => option.value === effective)?.label ?? 'In 1 day';
+  const effective = selected === 'auto' ? timing?.recommendedInterval ?? '3d' : selected;
+  const label = options.find((option) => option.value === effective)?.label ?? 'In 3 days';
   // Keep legacy two-day recommendations usable during API/client rollouts.
   const visibleOptions = options.filter((option) => option.value !== '2d' || effective === '2d');
   const count = timing?.rememberedCount ?? 0;

@@ -16,12 +16,12 @@ import (
 )
 
 func TestReviewIntervals(t *testing.T) {
-	for streak, want := range []string{"1d", "3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d", "365d"} {
+	for streak, want := range []string{"3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d", "365d", "365d"} {
 		if got := recommendedInterval(streak); got != want {
 			t.Fatalf("streak %d: %s", streak, got)
 		}
 	}
-	if recommendedInterval(-1) != "1d" || recommendedInterval(10000) != "365d" {
+	if recommendedInterval(-1) != "3d" || recommendedInterval(10000) != "365d" {
 		t.Fatal("recommendation outside supported bounds")
 	}
 	for choice, minutes := range map[string]int{"10m": 10, "1d": 1440, "2d": 2880, "3d": 4320, "7d": 10080, "14d": 20160, "30d": 43200, "60d": 86400, "90d": 129600, "180d": 259200, "365d": 525600} {
@@ -101,9 +101,22 @@ func TestReviewTimingIntegration(t *testing.T) {
 			t.Fatalf("minutes: %v, expected %d", actualMinutes, minutes)
 		}
 	}
-	for i, choice := range []string{"1d", "3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d", "365d"} {
+	for i, choice := range []string{"3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d", "365d", "365d"} {
 		mark(true, "auto")
 		check(intervalMinutes(choice), i+1, i+1, false)
+	}
+	// A recommendation change must not rewrite a review already scheduled.
+	var existingDue time.Time
+	if err := db.QueryRow(ctx, `UPDATE user_word_progress SET review_streak=0,next_review_at=now()+interval '1 day' WHERE user_id=$1 AND word_key=$2 RETURNING next_review_at`, userID, word.ID).Scan(&existingDue); err != nil {
+		t.Fatal(err)
+	}
+	read := httptest.NewRequest("GET", "/", nil).WithContext(context.WithValue(ctx, userContextKey, authUser{ID: userID}))
+	read.SetPathValue("id", word.ID)
+	readResult := httptest.NewRecorder()
+	a.reviewTimingHandler(readResult, read)
+	var pending reviewTiming
+	if readResult.Code != 200 || json.Unmarshal(readResult.Body.Bytes(), &pending) != nil || pending.RecommendedInterval != "3d" || pending.NextReviewAt == nil || !pending.NextReviewAt.Equal(existingDue) {
+		t.Fatalf("existing due date changed: %s", readResult.Body.String())
 	}
 	mark(false, "365d")
 	check(10, 0, 10, false)
@@ -126,7 +139,7 @@ func TestReviewTimingIntegration(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &timing); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || timing.RememberedCount != 15 || timing.RecommendedInterval != "1d" || timing.Paused {
+	if w.Code != 200 || timing.RememberedCount != 15 || timing.RecommendedInterval != "3d" || timing.Paused {
 		t.Fatalf("timing: %s", w.Body.String())
 	}
 	// Invalid API input does not change memory counts or schedules.

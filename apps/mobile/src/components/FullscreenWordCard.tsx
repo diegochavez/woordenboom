@@ -1,11 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
 import { PropsWithChildren } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleButton, OutlineButton } from '@/components/OutlineButton';
 import { ReviewInterval, ReviewTimingControl, useReviewTiming } from '@/components/ReviewTiming';
 import { ProgressBar } from '@/components/ProgressBar';
-import { useDutchSpeech } from '@/hooks/useDutchSpeech';
 import { motion, useReveal } from '@/hooks/useMotion';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
@@ -28,7 +27,6 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reviewTiming = useReviewTiming(wordId);
-  const speech = useDutchSpeech(word);
   const displayWord = flipped ? translation : word;
   // Both sides use the same size, even when the translation is longer.
   const longestWord = Math.max(...`${word} ${translation}`.split(/\s+/).map((part) => part.length), 1);
@@ -54,12 +52,6 @@ export function FullscreenWordCard({ cefrLevel, example, feedback, meanings = []
           <WordReveal>
             <Text testID="study-word" selectable style={[styles.word, { fontSize: wordSize }]}>{displayWord}</Text>
             {flipped ? <Text style={styles.original}>{word}</Text> : null}
-            <View style={styles.speechBlock}>
-              <OutlineButton inverse icon="sound" variant="text" label="Hear Dutch" accessibilityLabel={`Hear ${word} in Dutch`}
-                accessibilityHint="Plays the Dutch word. On iPhone, turn off silent mode to hear it." onPress={() => { void speech.play(); }} style={styles.speechButton} />
-              {speech.error ? <Text accessibilityLiveRegion="polite" style={styles.speechNote}>{speech.error}</Text> : null}
-              {speech.played && Platform.OS === 'ios' ? <Text style={styles.speechNote}>No sound? Turn off silent mode.</Text> : null}
-            </View>
             {flipped && meanings.length ? <View testID="dutch-definitions" style={styles.definitions}>
               <Text accessibilityRole="header" style={styles.definitionHeading}>Betekenis in het Nederlands</Text>
               {meanings.map((meaning, index) => <View key={`${index}:${meaning.english}`} style={styles.meaning}>
@@ -99,8 +91,6 @@ const styles = StyleSheet.create({
   language: { ...type.label, color: colors.onDark },
   topic: { ...type.caption, color: colors.onDarkMuted, marginTop: spacing.xs },
   wordBlock: { gap: spacing.lg },
-  speechBlock: { alignItems: 'flex-start' }, speechButton: { paddingHorizontal: 0 },
-  speechNote: { ...type.caption, color: colors.onDarkMuted },
   word: { ...type.display, color: colors.onDark, lineHeight: 54 },
   original: { ...type.body, color: colors.onDarkMuted },
   definitions: { gap: spacing.lg, marginTop: spacing.sm },

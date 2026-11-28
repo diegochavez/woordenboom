@@ -60,7 +60,7 @@ Keep words left-aligned at a stable vertical anchor slightly above the midpoint.
 
 Use the same display size for Dutch and English within each pair and a consistent 54-point line height. Examples flow below the word. The card scrolls when content is long. The secondary-action row reserves space even before reveal, and controls stay in their bottom area.
 
-Fade the new word and supporting content in over 160 ms using opacity only. No morphing, sliding, scaling or animated layout changes. Stop animation on unmount; skip it with Reduce Motion, including preference changes while the screen is open. Changing side or card resets the reading scroll position.
+Fade the new word and supporting content in over 160 ms using opacity only. The word, its content region and card layout do not morph, slide or scale. Stop animation on unmount; skip it with Reduce Motion, including preference changes while the screen is open. Changing side or card resets the reading scroll position.
 
 This anchor is a product-specific recommendation for repeated recall. The reduced-motion behavior follows [W3C guidance on interaction-triggered animation](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). It is implemented with [React Native Animated](https://reactnative.dev/docs/animated).
 
@@ -89,12 +89,17 @@ The semantic registry lives in `LineIcon.tsx`. Explicit imports in
 `src/lib/iconoir.js` select only the used icons from pinned version 7.12.1; avoid
 the package barrel, which adds the entire catalog to Metro builds.
 
-Motion tokens live in `useMotion.ts`: press opacity 110 ms, selection check
-120 ms, word reveal 160 ms, review sheet entry and saved completion 180 ms,
-updated progress fills 200 ms. Initial progress renders at its actual value.
+Motion tokens live in `useMotion.ts`: filled and outlined buttons press to 97%
+scale in 70 ms and spring back in 180 ms; circular buttons press to 95%.
+Text controls use opacity over 110 ms. Category checks fade and spring over
+180 ms. The word reveal stays at 160 ms, review sheet entry at 180 ms,
+and saved completion fades and rises 6 points over 200 ms. Updated progress
+fills move over 220 ms. Initial progress renders at its actual value.
 There is no staggered map entrance. Sheet dismissal and actions remain immediate.
 One shared native preference subscription disables motion when Reduce Motion
-is enabled, including changes while the app is open.
+is enabled, including changes while the app is open. Reanimated powers the
+button, selection, progress and completion feedback; the anchored word still
+uses an opacity-only React Native Animated reveal.
 
 General Vocabulary is the all-words collection. In the selector it appears
 separately above specific categories. Choosing it clears a custom mix; choosing

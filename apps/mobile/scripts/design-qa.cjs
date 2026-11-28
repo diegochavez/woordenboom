@@ -50,7 +50,7 @@ const questions = [
     page.on('console',m=>{if(m.type()==='error')console.error('Console:',m.text().slice(0,1500));});
     return {page,context,state};
   }
-  async function shot(page,name){await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="word-reveal"]')].filter(el => el.getBoundingClientRect().width > 0).every(el => Number(getComputedStyle(el).opacity) >= 0.999));await page.screenshot({path:path.join(output,`${name}.png`),animations:'disabled',timeout:15000});}
+  async function shot(page,name){await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="word-reveal"]')].filter(el => el.getBoundingClientRect().width > 0).every(el => Number(getComputedStyle(el).opacity) >= 0.999));if(name.includes('complete'))await page.waitForTimeout(260);await page.screenshot({path:path.join(output,`${name}.png`),animations:'disabled',timeout:15000});}
   async function go(page,url,text){console.log('Checking',url);await page.goto(base+url); await page.getByText(text,{exact:true}).first().waitFor();}
   async function noOverflow(page,label){const over=await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(el=>{const b=el.getBoundingClientRect();const s=getComputedStyle(el);return b.width>0&&s.position!=='absolute'&&(b.right>innerWidth+2||b.left<-2)}).map(el=>el.textContent?.slice(0,70)));assert.equal(over.length,0,`${label}: ${over.join(';')}`);}
   const {page,state}=await setup();
@@ -58,8 +58,20 @@ const questions = [
   await page.getByText('This week',{exact:true}).waitFor();
   await page.getByRole('link',{name:'Preferences'}).click();await page.getByText('Make it yours.',{exact:true}).waitFor();
   await page.getByRole('radio',{name:'5 words per day'}).click();assert.equal(state.goal,5);
-  await page.getByRole('button',{name:'Enable reminders'}).click();
+  const reminderButton=page.getByRole('button',{name:'Enable reminders'});
+  await reminderButton.hover();await page.mouse.down();await page.waitForTimeout(100);
+  const pressedScale=await reminderButton.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+  assert.ok(pressedScale<0.99&&pressedScale>0.95,`Filled button should respond to press, got ${pressedScale}`);
+  await page.mouse.up();await page.waitForTimeout(260);
+  const releasedScale=await reminderButton.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+  assert.ok(Math.abs(releasedScale-1)<0.02,`Filled button should return to size, got ${releasedScale}`);
   await page.getByText('Reminders are available in the iPhone app.').waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(100);
+  await reminderButton.hover();await page.mouse.down();await page.waitForTimeout(100);
+  const reducedScale=await reminderButton.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+  assert.ok(Math.abs(reducedScale-1)<0.01,`Reduce Motion should remove button scale, got ${reducedScale}`);
+  await page.mouse.up();await page.emulateMedia({reducedMotion:'no-preference'});
+  results.push('Filled buttons respond to touch and Reduce Motion removes scale.');
   await noOverflow(page,'preferences 375');await shot(page,'00-preferences-375');
   await page.setViewportSize({width:320,height:568});await noOverflow(page,'preferences 320');await shot(page,'00-preferences-320');
   await page.setViewportSize({width:375,height:812});
@@ -88,7 +100,7 @@ const questions = [
     await go(page,'/topics','Choose your categories.');await noOverflow(page,`topics ${width}`);await shot(page,`02-categories-${width}`);
     await page.getByRole('checkbox',{name:/Daily Basics/}).click();await page.getByRole('button',{name:'Start practice',exact:true}).click();await page.waitForURL('**/review*');await page.getByTestId('study-word').filter({hasText:'gemeente'}).waitFor();
     assert.equal(await page.getByText('municipality',{exact:true}).filter({visible:true}).count(),0,'Translation must be hidden on front');
-    await page.getByRole('button',{name:'Hear gemeente in Dutch'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:/Hear .* in Dutch/}).count(),0,'Device speech control must be absent');
     const frontBox = await page.getByTestId('study-word').filter({visible:true}).boundingBox();
     await noOverflow(page,`word ${width}`);await shot(page,`03-study-front-${width}`);
     await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByText('municipality',{exact:true}).filter({visible:true}).waitFor();await noOverflow(page,`answer ${width}`);await shot(page,`04-study-back-${width}`);

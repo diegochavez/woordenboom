@@ -17,7 +17,7 @@ type reviewTiming struct {
 
 func recommendedInterval(streak int) string {
 	// Elapsed durations, capped at 365 days. Existing due dates are unchanged.
-	steps := []string{"1d", "3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d"}
+	steps := []string{"3d", "7d", "14d", "30d", "60d", "90d", "180d", "365d"}
 	return steps[min(max(streak, 0), len(steps)-1)]
 }
 

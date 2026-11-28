@@ -1,7 +1,8 @@
-import { forwardRef, useState, type ComponentRef } from 'react';
-import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { forwardRef, type ComponentRef } from 'react';
+import { Pressable, PressableProps, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LineIcon } from '@/components/LineIcon';
-import { motion, useMotionValue } from '@/hooks/useMotion';
+import { usePressFeedback } from '@/hooks/useMotion';
 import { colors, radii } from '@/lib/theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -14,12 +15,11 @@ type OutlineButtonProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
 };
 export const OutlineButton = forwardRef<ComponentRef<typeof Pressable>, OutlineButtonProps>(function OutlineButton({ disabled, icon, label, variant = 'outline', inverse = false, style, accessibilityState, onPressIn, onPressOut, ...props }, ref) {
-  const [pressed, setPressed] = useState(false);
-  const opacity = useMotionValue(disabled ? 0.45 : pressed ? 0.65 : 1, motion.press);
+  const feedback = usePressFeedback(0.97, Boolean(disabled), variant === 'text');
   return (
     <AnimatedPressable aria-disabled={Boolean(disabled)} accessibilityRole="button" accessibilityState={{ ...accessibilityState, disabled: Boolean(disabled) }} disabled={disabled} ref={ref}
-      onPressIn={(event) => { setPressed(true); onPressIn?.(event); }} onPressOut={(event) => { setPressed(false); onPressOut?.(event); }}
-      style={[styles.outline, variant === 'primary' && styles.primary, variant === 'text' && styles.textButton, inverse && styles.inverseBorder, inverse && variant === 'primary' && styles.inversePrimary, style, { opacity }]} {...props}>
+      onPressIn={(event) => { feedback.pressIn(); onPressIn?.(event); }} onPressOut={(event) => { feedback.pressOut(); onPressOut?.(event); }}
+      style={[styles.outline, variant === 'primary' && styles.primary, variant === 'text' && styles.textButton, inverse && styles.inverseBorder, inverse && variant === 'primary' && styles.inversePrimary, style, feedback.animatedStyle]} {...props}>
       {icon ? <LineIcon color={inverse ? (variant === 'primary' ? colors.black : colors.white) : (variant === 'primary' ? colors.white : colors.ink)} name={icon} size={20} /> : null}
       <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, inverse && styles.inverseLabel, inverse && variant === 'primary' && styles.inversePrimaryLabel]}>{label}</Text>
     </AnimatedPressable>
@@ -27,12 +27,11 @@ export const OutlineButton = forwardRef<ComponentRef<typeof Pressable>, OutlineB
 });
 type CircleButtonProps = Omit<PressableProps, 'style'> & { icon: React.ComponentProps<typeof LineIcon>['name']; style?: StyleProp<ViewStyle>; inverse?: boolean };
 export const CircleButton = forwardRef<ComponentRef<typeof Pressable>, CircleButtonProps>(function CircleButton({ disabled, icon, style, inverse = false, onPressIn, onPressOut, ...props }, ref) {
-  const [pressed, setPressed] = useState(false);
-  const opacity = useMotionValue(disabled ? 0.45 : pressed ? 0.65 : 1, motion.press);
+  const feedback = usePressFeedback(0.95, Boolean(disabled));
   return (
     <AnimatedPressable aria-disabled={Boolean(disabled)} accessibilityRole="button" accessibilityLabel={icon === 'arrow-left' ? 'Back' : undefined} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} ref={ref}
-      onPressIn={(event) => { setPressed(true); onPressIn?.(event); }} onPressOut={(event) => { setPressed(false); onPressOut?.(event); }}
-      style={[styles.circle, style, { opacity }]} {...props}>
+      onPressIn={(event) => { feedback.pressIn(); onPressIn?.(event); }} onPressOut={(event) => { feedback.pressOut(); onPressOut?.(event); }}
+      style={[styles.circle, style, feedback.animatedStyle]} {...props}>
       <LineIcon color={inverse ? colors.white : colors.ink} name={icon} size={24} />
     </AnimatedPressable>
   );

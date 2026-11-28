@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
+import { cancelAnimation, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-export const motion = { press: 110, selection: 120, word: 160, sheet: 180, progress: 200, complete: 180 };
+export const motion = { press: 110, selection: 180, word: 160, sheet: 180, progress: 220, complete: 200 };
 let reducedPreference = true;
 const listeners = new Set<() => void>();
 let preferenceVersion = 0;
@@ -22,6 +23,48 @@ function subscribe(listener: () => void) {
 let subscription: ReturnType<typeof AccessibilityInfo.addEventListener> | undefined;
 export function useReducedMotion() {
   return useSyncExternalStore(subscribe, () => reducedPreference, () => true);
+}
+
+export function usePressFeedback(pressedScale: number, disabled = false, textOnly = false) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
+  function pressIn() {
+    if (reduced || disabled) return;
+    if (textOnly) opacity.value = withTiming(0.65, { duration: 70, reduceMotion: ReduceMotion.System });
+    else scale.value = withTiming(pressedScale, { duration: 70, reduceMotion: ReduceMotion.System });
+  }
+  function pressOut() {
+    if (textOnly) opacity.value = reduced ? 1 : withTiming(1, { duration: motion.press, reduceMotion: ReduceMotion.System });
+    else scale.value = reduced ? 1 : withSpring(1, { duration: 180, dampingRatio: 0.9,
+      clamp: { min: pressedScale, max: 1.01 }, reduceMotion: ReduceMotion.System });
+  }
+  useEffect(() => {
+    if (reduced || disabled) {
+      cancelAnimation(scale); cancelAnimation(opacity);
+      scale.value = 1; opacity.value = 1;
+    }
+    return () => { cancelAnimation(scale); cancelAnimation(opacity); };
+  }, [reduced, disabled, scale, opacity]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: disabled ? 0.45 : opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
+  return { animatedStyle, pressIn, pressOut };
+}
+
+export function useCompletionMotion(complete: boolean) {
+  const reduced = useReducedMotion();
+  const opacity = useSharedValue(complete && !reduced ? 0 : 1);
+  const offset = useSharedValue(complete && !reduced ? 6 : 0);
+  useEffect(() => {
+    cancelAnimation(opacity); cancelAnimation(offset);
+    if (!complete || reduced) { opacity.value = 1; offset.value = 0; return; }
+    opacity.value = withTiming(1, { duration: motion.complete, reduceMotion: ReduceMotion.System });
+    offset.value = withTiming(0, { duration: motion.complete, reduceMotion: ReduceMotion.System });
+    return () => { cancelAnimation(opacity); cancelAnimation(offset); };
+  }, [complete, reduced, opacity, offset]);
+  return useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: offset.value }] }));
 }
 // Initial values are already rendered: only subsequent changes animate.
 export function useMotionValue(target: number, duration: number, native = true) {

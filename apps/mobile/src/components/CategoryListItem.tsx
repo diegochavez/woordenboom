@@ -1,12 +1,32 @@
-import { forwardRef, type ComponentRef } from 'react';
-import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { forwardRef, useEffect, useRef, type ComponentRef } from 'react';
+import { Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { IconName, LineIcon } from '@/components/LineIcon';
-import { motion, useMotionValue } from '@/hooks/useMotion';
+import { motion, useReducedMotion } from '@/hooks/useMotion';
 import { colors, radii, spacing, type } from '@/lib/theme';
 
 type Props = Omit<PressableProps, 'style'> & { icon?: IconName; accent?: string; description?: string; meta: string; selected?: boolean; style?: StyleProp<ViewStyle>; title: string };
 export const CategoryListItem = forwardRef<ComponentRef<typeof Pressable>, Props>(function CategoryListItem({ accent: _accent, icon, description, disabled, meta, selected, title, style, ...props }, ref) {
-  const opacity = useMotionValue(selected ? 1 : 0, motion.selection);
+  const reduced = useReducedMotion();
+  const opacity = useSharedValue(selected ? 1 : 0);
+  const scale = useSharedValue(1);
+  const previousSelected = useRef(selected);
+  useEffect(() => {
+    cancelAnimation(opacity); cancelAnimation(scale);
+    if (previousSelected.current === selected || reduced) {
+      opacity.value = selected ? 1 : 0;
+      scale.value = 1;
+    } else {
+      opacity.value = withTiming(selected ? 1 : 0, { duration: motion.selection, reduceMotion: ReduceMotion.System });
+      if (selected) {
+        scale.value = 0.88;
+        scale.value = withSpring(1, { duration: motion.selection, dampingRatio: 0.9, reduceMotion: ReduceMotion.System });
+      } else scale.value = 1;
+    }
+    previousSelected.current = selected;
+    return () => { cancelAnimation(opacity); cancelAnimation(scale); };
+  }, [selected, reduced, opacity, scale]);
+  const checkStyle = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
   const selectable = typeof selected === 'boolean';
   return (
     <Pressable accessibilityRole={selectable ? 'checkbox' : 'button'} accessibilityState={selectable ? { checked: selected, disabled: Boolean(disabled) } : { disabled: Boolean(disabled) }}
@@ -18,7 +38,7 @@ export const CategoryListItem = forwardRef<ComponentRef<typeof Pressable>, Props
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {selectable ? <View style={[styles.check, selected && styles.checkSelected]}>
-        <Animated.View style={{ opacity }}><LineIcon color={colors.white} name="check" size={16} /></Animated.View>
+        <Animated.View style={checkStyle}><LineIcon color={colors.white} name="check" size={16} /></Animated.View>
       </View> : <LineIcon name="chevron-right" size={20} />}
     </Pressable>
   );

@@ -2,7 +2,7 @@ import {
   Bank, BookStack, Bus, Cart, Check, Clock, Cloud, Community, Computer,
   Flash, GraduationCap, HealthShield, HomeSimple, Learning, ListSelect,
   Map as MapIcon, NavArrowLeft, NavArrowRight, Page, Phone, Restart,
-  Settings, Shield, SoundHigh, Suitcase, Tools, Xmark, ThumbsDown, ThumbsUp,
+  Settings, Shield, Suitcase, Tools, Xmark, ThumbsDown, ThumbsUp,
 } from '@/lib/iconoir';
 import { Platform, View } from 'react-native';
 import { colors } from '@/lib/theme';
@@ -10,7 +10,7 @@ import { colors } from '@/lib/theme';
 const icons = {
   'arrow-left': NavArrowLeft, book: BookStack, check: Check, 'chevron-right': NavArrowRight,
   flip: Restart, map: MapIcon, 'thumbs-down': ThumbsDown, 'thumbs-up': ThumbsUp, x: Xmark,
-  learning: Learning, categories: ListSelect, clock: Clock, home: HomeSimple, sound: SoundHigh, settings: Settings,
+  learning: Learning, categories: ListSelect, clock: Clock, home: HomeSimple, settings: Settings,
   health: HealthShield, food: Cart, transport: Bus, work: Suitcase, bank: Bank,
   school: GraduationCap, repair: Tools, computer: Computer, government: Bank,
   documents: Page, legal: Shield, news: Page, utilities: Flash, emergency: Shield,

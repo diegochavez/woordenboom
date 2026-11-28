@@ -37,18 +37,18 @@ study card and a white bottom sheet. No images or sound were added.
 
 ## Scheduling policy
 
-The default ladder is 1, 3, 7, 14, 30, 60, 90, 180, then 365 days, based on
+The default ladder is 3, 7, 14, 30, 60, 90, 180, then 365 days, based on
 consecutive successful recalls. It remains at 365 days after reaching that limit. A failed recall resets that streak and schedules ten minutes. The visible
 remembered count is the total successful recalls, not the current streak. Manual
 intervals are per answer and do not accelerate the recall streak. Future dates and
 paused words are excluded even when there are no unseen words left.
 
-Day intervals are elapsed durations; one day means 24 hours. Month choices use
+Day intervals are elapsed durations; one day means 24 hours when chosen manually. Month choices use
 30, 60, 90, and 180 days; a year is 365 days. Existing due dates are preserved.
 The API still accepts the legacy two-day option for older clients. This is a transparent
 product policy, not a claim that we have fitted an individual memory model.
-A selected schedule controls future in-app practice. It does not send reminders
-or notifications.
+A selected schedule controls future in-app practice. Learners who opt into local
+review reminders can receive one when reviews become due.
 
 ## Accessibility and verification limits
 

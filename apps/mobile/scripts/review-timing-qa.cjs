@@ -2,7 +2,7 @@
 const { chromium }=require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const { execFileSync }=require('node:child_process');
 const crypto=require('node:crypto'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
-const root=path.resolve(__dirname,'../../..'), output=path.join(root,'docs/review-timing');
+const root=path.resolve(__dirname,'../../..'), output=process.env.QA_OUTPUT_DIR || path.join(root,'docs/review-timing');
 const id=crypto.randomUUID(), email=`timing-qa-${id}@example.test`;
 const sql=input=>execFileSync('docker',['compose','exec','-T','postgres','psql','-X','-At','-v','ON_ERROR_STOP=1','-U','woordenboom','-d','woordenboom'],{cwd:root,input,encoding:'utf8'}).trim();
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -27,10 +27,10 @@ function approximatelyDue(timing,minutes){assert.ok(timing.nextReviewAt);const d
   async function flip(){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:'Change review timing',exact:true}).waitFor();await page.waitForFunction(()=>{const el=document.querySelector('[data-testid="word-reveal"]');return el&&Number(getComputedStyle(el).opacity)===1;});}
   async function open(){await page.getByRole('button',{name:'Change review timing',exact:true}).click();await page.getByText('Next review',{exact:true}).waitFor();await page.getByRole('radio',{name:'Pause reviews',exact:true}).waitFor();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
   async function choose(label,confirm='Remember & continue'){await page.getByRole('radio',{name:new RegExp('^'+label+'(, recommended)?$')}).click();await page.getByRole('button',{name:confirm,exact:true}).click();}
-  await flip();await page.getByText('Review in 1 day',{exact:true}).waitFor();
+  await flip();await page.getByText('Review in 3 days',{exact:true}).waitFor();
   await page.screenshot({path:path.join(output,'01-card.png')});
   await open();await page.screenshot({path:path.join(output,'02-options.png')});
-  await page.getByRole('radio',{name:'In 3 days',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('radio',{name:/^In 3 days(, recommended)?$/}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal((await timing(session.questions[0].wordId)).rememberedCount,0);
   await open();await choose('In a week');await page.getByText('2 / 10',{exact:true}).waitFor();
   const first=await timing(session.questions[0].wordId);assert.equal(first.rememberedCount,1);approximatelyDue(first,10080);
