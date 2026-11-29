@@ -31,5 +31,5 @@ export function PracticeComplete({ title, total, known, startingProgress, action
   ] : [];
   return <StackState complete title={title} message="Your progress is saved." total={total} known={known}
     goalLine={goalLine} milestoneLines={milestoneLines} nextReviewLine={progress ? nextReviewLabel(progress.nextReviewAt, progress.dueWords) : undefined}
-    actionLabel={actionLabel} onAction={onAction} secondaryLabel="Practice another stack" onSecondary={onPracticeAgain} />;
+    actionLabel={actionLabel} onAction={onAction} secondaryLabel="Keep practicing" onSecondary={onPracticeAgain} />;
 }

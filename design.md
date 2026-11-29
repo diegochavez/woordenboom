@@ -51,7 +51,7 @@ Do not add simulated audio buttons, noninteractive tabs, confetti, or spatial mo
 | `/knowledge-map` | Short explanation, unboxed totals, responsive map grid and legend |
 | `/review` | Black card, Dutch first, English on reveal, labeled Not yet / Know decisions |
 | `/knowledge-range` | Same card and decisions, with available example translation |
-| Completion | White canvas, green drawn check with a three-second eased bounce sequence, large practiced count, recalled / to revisit totals, genuine goal or mastery moment, return and restart actions |
+| Completion | White canvas, green drawn check beside the completion title and saved-progress message, large practiced count, recalled / to revisit totals, genuine goal or mastery moment, primary return action and secondary Keep practicing action |
 | `/disclaimer` | Same header and spacing, readable original attribution and license text |
 | Loading / error / empty | Shared open layout, plain explanation, retry or exit where applicable |
 

@@ -3,7 +3,6 @@ import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CompletionMark } from '@/components/CompletionMark';
 import { OutlineButton } from '@/components/OutlineButton';
-import { ProgressBar } from '@/components/ProgressBar';
 import { useCompletionMotion } from '@/hooks/useMotion';
 import { colors, layout, spacing, type } from '@/lib/theme';
 
@@ -15,14 +14,17 @@ export function StackState({ title, message, loading, complete, total = 0, known
   if (complete) return <SafeAreaView style={layout.screen}>
     <ScrollView contentContainerStyle={styles.completeContent}>
       <Animated.View style={[styles.completeIntro, completionStyle]}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><CompletionMark /></View>
+        <View style={styles.completeHeading}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><CompletionMark /></View>
+          <View style={styles.completeHeadingCopy}>
+            <Text accessibilityRole="header" style={styles.completeTitle}>{title}</Text>
+            <Text style={type.body}>{message}</Text>
+          </View>
+        </View>
         <View style={styles.resultNumberRow}>
           <Text style={styles.resultNumber}>{total}</Text>
           <Text style={styles.resultLabel}>{total === 1 ? 'word practiced' : 'words practiced'}</Text>
         </View>
-        <ProgressBar value={total} max={total} color={colors.ink} height={2} />
-        <Text accessibilityRole="header" style={styles.completeTitle}>{title}</Text>
-        <Text style={type.body}>{message}</Text>
       </Animated.View>
       <View style={styles.completeDetails}>
         <View style={styles.completeStats}>
@@ -62,11 +64,13 @@ const styles = StyleSheet.create({
   copy: { flexGrow: 1, justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.section },
   actions: { gap: spacing.md },
   completeContent: { ...layout.page, flexGrow: 1, gap: spacing.xl, paddingBottom: spacing.xl },
-  completeIntro: { gap: spacing.md, paddingTop: spacing.lg },
+  completeIntro: { gap: spacing.xl, paddingTop: spacing.lg },
+  completeHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  completeHeadingCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   resultNumberRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md, flexWrap: 'wrap' },
   resultNumber: { color: colors.ink, fontSize: 76, lineHeight: 82, fontWeight: '600', letterSpacing: -3, fontVariant: ['tabular-nums'] },
   resultLabel: { ...type.body, color: colors.muted },
-  completeTitle: { ...type.title, marginTop: spacing.sm },
+  completeTitle: { ...type.heading, fontSize: 28, lineHeight: 34 },
   completeDetails: { gap: spacing.lg },
   completeStats: { flexDirection: 'row', gap: spacing.xl, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: spacing.lg },
   completeStat: { flex: 1, gap: spacing.xs },

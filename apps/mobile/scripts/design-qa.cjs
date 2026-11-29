@@ -137,7 +137,7 @@ const questions = [
       assert.ok(Math.abs(settledScale-1)<0.04,`Completion check should settle after three seconds, got ${settledScale}`);
     }
     await shot(page,`06-stack-complete-${width}`);assert.match(await page.getByText('recalled',{exact:true}).filter({visible:true}).locator('..').innerText(),/2/);assert.match(await page.getByText('to revisit',{exact:true}).filter({visible:true}).locator('..').innerText(),/1/);
-    await page.getByRole('button',{name:'Practice another stack',exact:true}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
+    await page.getByRole('button',{name:'Keep practicing',exact:true}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
     await go(page,'/knowledge-map','Your Dutch, word by word.');await noOverflow(page,`map ${width}`);await shot(page,`07-map-${width}`);
     const rangeButton=page.getByRole('button',{name:/Words 1 to 100,/});
     const target=await rangeButton.boundingBox();
@@ -213,7 +213,7 @@ const questions = [
   await page.getByText('Choose your categories.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Start practice'}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
   await new Promise(resolve=>setTimeout(resolve,500));assert.equal(await page.getByText('0 / 3',{exact:true}).filter({visible:true}).count(),1);state.slow=false;
   for(let i=0;i<3;i++){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:'Know this word',exact:true}).click();}
-  await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Practice another stack'}).click({trial:true});await shot(page,'17-completion-short-screen');await noOverflow(page,'short completion');
+  await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await page.getByRole('button',{name:'Keep practicing'}).click({trial:true});await shot(page,'17-completion-short-screen');await noOverflow(page,'short completion');
   results.push('Login email recovery, verification form, onboarding, short screens, selection limit and pending-save navigation checked.');
 
   const milestoneCase=await setup();
@@ -227,7 +227,7 @@ const questions = [
   await milestoneCase.page.getByText('25-word milestone reached.',{exact:true}).waitFor();
   await milestoneCase.page.getByText('Daily goal reached.',{exact:true}).waitFor();
   await shot(milestoneCase.page,'18-milestone-crossed');
-  await milestoneCase.page.getByRole('button',{name:'Practice another stack'}).click();
+  await milestoneCase.page.getByRole('button',{name:'Keep practicing'}).click();
   await milestoneCase.page.getByText('0 / 3',{exact:true}).waitFor();
   for(let i=0;i<3;i++){
     await milestoneCase.page.getByRole('button',{name:'Flip',exact:true}).click();
