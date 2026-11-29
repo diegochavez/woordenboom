@@ -9,6 +9,7 @@ export const colors = {
   paleBlue: '#F4F4F4', selectedBlue: '#F4F4F4', teal: '#686868',
   green: '#FFFFFF', coral: '#383838', lavender: '#EEEEEE', pink: '#EEEEEE',
   known: '#C9E89B', learning: '#FFE047', unseen: '#FFFFFF', locked: '#F4F4F4',
+  success: '#1B7A4B',
   track: '#E5E5E5', border: '#E5E5E5', transparent: 'transparent',
 };
 export const semantic = {

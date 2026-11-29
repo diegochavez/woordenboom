@@ -4,7 +4,7 @@
   "foregroundMapSave": 12,
   "mapCompletion": 13,
   "range1200BackNavigation": true,
-  "slowCategoriesDoNotBlock": true,
+  "slowMapDoesNotBlock": true,
   "secondaryFailurePreservesSummary": true,
   "retryRefresh": true,
   "noStore": true,

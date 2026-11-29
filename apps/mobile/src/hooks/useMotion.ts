@@ -4,6 +4,7 @@ import { cancelAnimation, ReduceMotion, useAnimatedStyle, useSharedValue, withSe
 
 export const motion = { press: 110, selection: 180, word: 160, sheet: 180, progress: 280, complete: 260 };
 let reducedPreference = true;
+let motionPreferenceReady = false;
 const listeners = new Set<() => void>();
 let preferenceVersion = 0;
 function subscribe(listener: () => void) {
@@ -12,17 +13,20 @@ function subscribe(listener: () => void) {
   if (listeners.size === 1) {
     const version = ++preferenceVersion;
     let changed = false;
-    const update = (value: boolean) => { reducedPreference = value; listeners.forEach((notify) => notify()); };
+    const update = (value: boolean) => { reducedPreference = value; motionPreferenceReady = true; listeners.forEach((notify) => notify()); };
     subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => { changed = true; update(value); });
     void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
       if (version === preferenceVersion && !changed) update(value);
-    }).catch(() => {});
+    }).catch(() => { if (version === preferenceVersion) update(true); });
   }
   return () => { listeners.delete(listener); if (!listeners.size) { ++preferenceVersion; subscription?.remove(); } };
 }
 let subscription: ReturnType<typeof AccessibilityInfo.addEventListener> | undefined;
 export function useReducedMotion() {
   return useSyncExternalStore(subscribe, () => reducedPreference, () => true);
+}
+export function useMotionReady() {
+  return useSyncExternalStore(subscribe, () => motionPreferenceReady, () => false);
 }
 
 export function usePressFeedback(pressedScale: number, disabled = false, textOnly = false, busy = false) {
@@ -60,18 +64,19 @@ export function usePressFeedback(pressedScale: number, disabled = false, textOnl
 
 export function useCompletionMotion(complete: boolean) {
   const reduced = useReducedMotion();
-  const firstRun = useRef(true);
-  const opacity = useSharedValue(complete && !reduced ? 0 : 1);
-  const offset = useSharedValue(complete && !reduced ? 10 : 0);
+  const ready = useMotionReady();
+  const opacity = useSharedValue(complete && (!ready || !reduced) ? 0 : 1);
+  const offset = useSharedValue(complete && (!ready || !reduced) ? 10 : 0);
   useEffect(() => {
-    const entrance = firstRun.current;
-    firstRun.current = false;
     cancelAnimation(opacity); cancelAnimation(offset);
-    if (!complete || reduced || !entrance) { opacity.value = 1; offset.value = 0; return; }
+    if (!complete) { opacity.value = 1; offset.value = 0; return; }
+    if (!ready) return;
+    if (reduced) { opacity.value = 1; offset.value = 0; return; }
+    opacity.value = 0; offset.value = 10;
     opacity.value = withTiming(1, { duration: motion.complete, reduceMotion: ReduceMotion.System });
     offset.value = withTiming(0, { duration: motion.complete, reduceMotion: ReduceMotion.System });
     return () => { cancelAnimation(opacity); cancelAnimation(offset); };
-  }, [complete, reduced, opacity, offset]);
+  }, [complete, ready, reduced, opacity, offset]);
   return useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: offset.value }] }));
 }
 

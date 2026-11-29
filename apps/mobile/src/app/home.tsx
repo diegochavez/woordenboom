@@ -1,17 +1,14 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { iconForTopic } from '@/components/LineIcon';
-import { CategoryListItem } from '@/components/CategoryListItem';
 import { KnowledgeMapPreview } from '@/components/KnowledgeMapPreview';
 import { ProgressBar } from '@/components/ProgressBar';
 import { CircleButton, OutlineButton } from '@/components/OutlineButton';
 import { WeeklyProgress } from '@/components/WeeklyProgress';
 import { getJSON } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { LearningFilters, Topic } from '@/lib/learning';
 import { subscribeToProgressChanges } from '@/lib/progressEvents';
 import { syncReviewReminder } from '@/lib/reminders';
 import { getProgressSummary, ProgressSummary, WeekProgress } from '@/lib/progress';
@@ -32,7 +29,6 @@ export default function HomeScreen() {
   const [progress, setProgress] = useState<ProgressSummary | null>(null);
   const [week, setWeek] = useState<WeekProgress | null>(null);
   const [knowledgeMap, setKnowledgeMap] = useState<KnowledgeMap | null>(null);
-  const [topics, setTopics] = useState<Topic[]>([]);
   const [error, setError] = useState('');
 
   const [refreshing, setRefreshing] = useState(false);
@@ -56,7 +52,6 @@ export default function HomeScreen() {
           const weekly = await getJSON<WeekProgress>('/progress/week');
           if (isCurrent()) setWeek(weekly);
         }),
-        getJSON<LearningFilters>('/topics').then((result) => { if (isCurrent()) setTopics(result.topics.filter((topic) => topic.isAvailable)); }),
         getJSON<KnowledgeMap>('/knowledge-map').then((result) => { if (isCurrent()) setKnowledgeMap(result); }),
       ]);
       if (!isCurrent()) return;
@@ -76,9 +71,11 @@ export default function HomeScreen() {
   // A different account must start a fresh dashboard request.
   }, [userId]));
 
+  const previewRanges = knowledgeMap?.ranges.slice(0, 30) ?? [];
+  const previewLabel = previewRanges.length ? `100–${previewRanges[previewRanges.length - 1].endRank.toLocaleString()}` : 'No ranges yet';
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => refreshDashboard.current?.(true)} tintColor={colors.ink} colors={[colors.ink]} />}>
         <View style={styles.topBar}>
           <View style={styles.greetingBlock}>
@@ -110,15 +107,7 @@ export default function HomeScreen() {
               <Text testID="daily-practice-count" accessibilityLiveRegion="polite" style={styles.heroTitle}>{progress.dailyDone}<Text style={styles.heroGoal}> / {progress.dailyGoal}</Text></Text>
               <Text style={styles.heroText}>words practiced today</Text>
               <ProgressBar value={progress.dailyDone} max={progress.dailyGoal} color={colors.ink} height={4} />
-              <View style={styles.practiceActions}>
-                <Text style={styles.practiceCategory}>General vocabulary{progress.dueWords > 0 ? ` · ${progress.dueWords} due now` : ''}</Text>
-                <Link href={{ pathname: '/review', params: { topics: 'general-vocabulary' } }} asChild>
-                  <OutlineButton icon="learning" variant="primary" label="Start practice" accessibilityHint="Practice General vocabulary" />
-                </Link>
-                <Link href="/topics" asChild>
-                  <OutlineButton icon="categories" variant="text" label="Choose categories" />
-                </Link>
-              </View>
+              <Text style={styles.practiceCategory}>General vocabulary</Text>
             </View>
 
             <View style={styles.statsRow}>
@@ -138,46 +127,32 @@ export default function HomeScreen() {
 
             {week ? <WeeklyProgress week={week} masteredWords={progress.masteredWords} /> : null}
 
-            {knowledgeMap ? (
-              <Link href="/knowledge-map" asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel="Open knowledge map">
-                  <KnowledgeMapPreview ranges={knowledgeMap.ranges} />
-                </Pressable>
-              </Link>
-            ) : null}
-
-            <View style={styles.progressPanel}>
-              <View style={styles.panelHeader}>
-                <Text style={styles.sectionTitle}>Learning strength</Text>
-                <Text style={styles.panelNumber}>{progress.strengthScore}%</Text>
-              </View>
-              <Text style={styles.panelText}>{progress.reviewedWords} of {progress.totalWords} available words practiced.</Text>
-            </View>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Categories</Text>
-              <Link href="/topics" style={styles.sectionLink}>See all</Link>
-            </View>
-
-            <View style={styles.topicList}>
-              {topics.slice(0, 6).map((topic) => (
-                <Link href={{ pathname: "/topics", params: { topic: topic.slug } }} key={topic.slug} asChild>
-                  <CategoryListItem icon={iconForTopic(topic.slug)} meta={`${topic.wordCount} practice words`} title={topic.title} />
-                </Link>
-              ))}
-            </View>
+            {knowledgeMap ? <View style={styles.mapSection}>
+              <KnowledgeMapPreview ranges={previewRanges} rangeCountLabel={previewLabel} />
+              <Link href="/knowledge-map" accessibilityLabel="View full knowledge map" style={styles.viewMore}>View more</Link>
+            </View> : null}
           </>
         ) : null}
 
         <Link href="/disclaimer" style={styles.legalLink}>Data sources and licenses</Link>
       </ScrollView>
+      <View style={styles.bottomBar}>
+        <View style={styles.bottomBarInner}>
+          <Link href={{ pathname: '/review', params: { topics: 'general-vocabulary' } }} asChild>
+            <OutlineButton icon="learning" variant="primary" label="Start practice" accessibilityHint="Practice General vocabulary" style={styles.startAction} />
+          </Link>
+          <Link href="/topics" asChild>
+            <CircleButton icon="categories" accessibilityLabel="Choose categories" style={styles.categoryAction} />
+          </Link>
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   refreshError: { gap: spacing.sm, alignItems: 'flex-start' },
-  safeArea: layout.screen, container: layout.page,
+  safeArea: layout.screen, scroll: { flex: 1 }, container: layout.page,
   topBar: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
   greetingBlock: { flex: 1, minWidth: 0 }, kicker: type.caption,
   greeting: { ...type.heading, marginTop: spacing.sm },
@@ -185,15 +160,13 @@ const styles = StyleSheet.create({
   heroTitle: { ...type.display, fontSize: 88, lineHeight: 96, letterSpacing: -5, fontVariant: ['tabular-nums'] },
   heroGoal: { fontSize: 32, letterSpacing: -1, color: colors.muted },
   heroText: { ...type.body, marginTop: -spacing.sm },
-  practiceActions: { gap: spacing.sm, marginTop: spacing.sm }, practiceCategory: type.caption,
+  practiceCategory: type.caption,
   statsRow: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.sm },
   statCard: { flex: 1, gap: spacing.xs }, statValue: { ...type.title, fontSize: 32 }, statLabel: type.caption,
-  progressPanel: { gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: spacing.xl },
-  panelHeader: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
-  panelNumber: type.heading, panelText: type.caption,
-  sectionHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  sectionTitle: type.heading, sectionLink: { ...type.label, paddingVertical: spacing.md },
-  topicList: { marginTop: -spacing.xl },
+  mapSection: { gap: spacing.sm }, viewMore: { ...type.label, alignSelf: 'flex-end', paddingVertical: spacing.md },
+  bottomBar: { borderTopColor: colors.line, borderTopWidth: 1, backgroundColor: colors.white },
+  bottomBarInner: { width: '100%', maxWidth: 600, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  startAction: { flex: 1 }, categoryAction: { width: 56, height: 56, borderWidth: 1, borderColor: colors.ink },
   stateCard: { gap: spacing.lg, paddingVertical: spacing.section }, stateTitle: type.heading, stateText: type.body,
   legalLink: { ...type.caption, paddingVertical: spacing.md },
 });

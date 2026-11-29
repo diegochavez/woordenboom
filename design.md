@@ -1,7 +1,7 @@
 <!-- Hallmark review: philosophy 5, hierarchy 4, execution 4, specificity 4, restraint 5, consistency 5. -->
 # Woordenboom mobile design
 
-A minimal, typography-led system for the existing Expo app. The current direction is black and white, with color reserved for knowledge-map progress. Keep large Dutch words, generous space and simple pill controls from the reference. Study cards are black on both sides; all other screens are white.
+A minimal, typography-led system for the existing Expo app. The current direction is black and white, with color reserved for knowledge-map progress and the completion check. Keep large Dutch words, generous space and simple pill controls from the reference. Study cards are black on both sides; all other screens are white.
 
 ## Shared foundation
 
@@ -18,9 +18,10 @@ Native tokens live in `apps/mobile/src/lib/theme.ts`. This React Native project 
 | Complete | `#FFFFFF` | A successfully finished stack or range |
 | Known | `#C9E89B` | Map progress only |
 | Learning | `#FFE047` | Map progress only |
+| Success | `#1B7A4B` | Completion check only |
 | Secondary on black | `#BDBDBD` | Card metadata and original Dutch |
 
-Do not introduce color outside the knowledge map. Use neutral grays for hierarchy. Both sides of a study card share the same black background and white controls.
+Use neutral grays for hierarchy. The green completion check is the only color outside the knowledge map. Both sides of a study card share the same black background and white controls.
 
 ## Typography and spacing
 
@@ -45,12 +46,12 @@ Do not add simulated audio buttons, noninteractive tabs, confetti, or spatial mo
 | --- | --- |
 | `/login` | Open white page, welcome heading, labeled email/code input, one primary action and recovery links |
 | `/onboarding` | Same form system, name, age choices, Continue |
-| `/home` | Greeting, daily count, Start practice in General vocabulary and secondary Choose categories, unboxed map, metrics, learning strength, divided category rows |
+| `/home` | Greeting, daily count, compact metrics and week, then a knowledge-map preview from 100 to 3000 with View more opening the full map. A fixed bottom bar holds Start practice for General Vocabulary and an icon-only category selector. No other category entry points. |
 | `/topics` | Heading, available-level information, selectable rows, word preview, persistent Start practice action |
 | `/knowledge-map` | Short explanation, unboxed totals, responsive map grid and legend |
 | `/review` | Black card, Dutch first, English on reveal, labeled Not yet / Know decisions |
 | `/knowledge-range` | Same card and decisions, with available example translation |
-| Completion | White canvas, drawn check, large practiced count, recalled / to revisit totals, genuine goal or mastery moment, return and restart actions |
+| Completion | White canvas, green drawn check with a three-second eased bounce sequence, large practiced count, recalled / to revisit totals, genuine goal or mastery moment, return and restart actions |
 | `/disclaimer` | Same header and spacing, readable original attribution and license text |
 | Loading / error / empty | Shared open layout, plain explanation, retry or exit where applicable |
 
@@ -85,7 +86,7 @@ points for navigation, with a 1.5-point stroke. All icons inherit monochrome
 foreground colors. Keep icons decorative to screen readers; label the containing
 control. The learning icon identifies Start practice, ListSelect identifies
 Choose categories, Map identifies the map heading, and Clock identifies timing.
-Only knowledge-map progress uses color.
+Only knowledge-map progress and the completion check use color.
 
 The semantic registry lives in `LineIcon.tsx`. Explicit imports in
 `src/lib/iconoir.js` select only the used icons from pinned version 7.12.1; avoid
@@ -98,7 +99,7 @@ checks fade and spring over 180 ms. The word reveal stays at 160 ms and the
 review sheet entry at 180 ms. Saved progress moves over 280 ms; successful
 recall briefly pulses the counter and uses a light haptic, while "Not yet" stays
 neutral. Initial progress renders at its actual value. The completion check
-draws over about 380 ms while the result fades and rises 10 points. Actions
+draws over about 380 ms and bounces with descending amplitude for about three seconds while the result fades and rises 10 points. Actions
 remain available throughout. No points, streaks, confetti or audio are added.
 Mastery and daily-goal moments appear only when a before-and-after summary
 proves that the stack crossed the threshold on the same local day.

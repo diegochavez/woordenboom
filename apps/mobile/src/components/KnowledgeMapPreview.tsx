@@ -3,8 +3,8 @@ import { LineIcon } from '@/components/LineIcon';
 import { motion, useMotionValue } from '@/hooks/useMotion';
 import { colors, radii, spacing, type } from '@/lib/theme';
 type RangePreview = { available: number; endRank: number; known: number; learning: number; startRank: number; total: number };
-type Props = { onRangePress?: (startRank: number) => void; ranges: RangePreview[] };
-export function KnowledgeMapPreview({ onRangePress, ranges }: Props) {
+type Props = { onRangePress?: (startRank: number) => void; ranges: RangePreview[]; rangeCountLabel?: string };
+export function KnowledgeMapPreview({ onRangePress, ranges, rangeCountLabel }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const columns = width < 360 || fontScale > 1.3 ? 4 : 5;
   const rows = Array.from({ length: Math.ceil(ranges.length / columns) }, (_, i) => ranges.slice(i * columns, (i + 1) * columns));
@@ -15,7 +15,7 @@ export function KnowledgeMapPreview({ onRangePress, ranges }: Props) {
           <LineIcon name="map" size={20} />
           <Text accessibilityRole="header" style={styles.title}>Knowledge map</Text>
         </View>
-        <Text style={styles.rangeCount}>{ranges.length} ranges</Text>
+        <Text style={styles.rangeCount}>{rangeCountLabel ?? `${ranges.length} ranges`}</Text>
       </View>
       <View style={[styles.grid, onRangePress && styles.interactiveGrid]}>
         {rows.map((row, rowIndex) => <View key={rowIndex} style={styles.row}>

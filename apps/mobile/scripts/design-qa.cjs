@@ -34,7 +34,7 @@ const questions = [
       else if(p==='/progress/summary'){ state.progressLoads++; body={dailyDone:state.answers,dailyGoal:state.goal,dueWords:13,nextReviewAt:new Date(Date.now()+86400000).toISOString(),timeZone:state.timeZone,masteredWords:state.masteredWords,topicsStarted:3,reviewedWords:72,totalWords:193,strengthScore:38}; }
       else if(p==='/progress/week') body={timeZone:state.timeZone,days:Array.from({length:7},(_,i)=>{const day=new Date();day.setDate(day.getDate()+i-6);return {date:`${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`,distinctWords:i===6?state.answers:0};})};
       else if(p==='/profile/preferences'){const data=route.request().postDataJSON();state.goal=data.dailyGoal??state.goal;state.timeZone=data.timeZone??state.timeZone;body={dailyGoal:state.goal,timeZone:state.timeZone};}
-      else if(p==='/knowledge-map') {state.mapLoads++;body={availableWords:193,knownWords:3+state.known,learningWords:69,totalWords:2000,ranges:Array.from({length:20},(_,i)=>({startRank:i*100+1,endRank:(i+1)*100,total:100,available:i<6?30:0,known:i<6?i*3:0,learning:i<6?i*5:0}))};}
+      else if(p==='/knowledge-map') {state.mapLoads++;body={availableWords:193,knownWords:3+state.known,learningWords:69,totalWords:9500,ranges:Array.from({length:95},(_,i)=>({startRank:i*100+1,endRank:(i+1)*100,total:100,available:i<6?30:0,known:i<6?i*3:0,learning:i<6?i*5:0}))};}
       else if(p.startsWith('/knowledge-map/ranges/')) body={words:state.empty?[]:questions.map(q=>({...q,id:q.wordId,englishExample:'An example sentence.',cefrLevel:'A2'}))};
       else if(p==='/sessions/next') {state.lastTopicSlugs=route.request().postDataJSON().topicSlugs;if(state.failLoad){status=503;body={error:'unavailable'};} else {state.known=0;body={id:'test-session',questions:state.empty?[]:questions};}}
       else if(p.endsWith('/answer')||p.endsWith('/mark')) {
@@ -100,7 +100,18 @@ const questions = [
   results.push('General selection clears the mix; specific categories clear General; overlapping preview counts unique IDs.');
   for(const width of [320,375,414,768]){
     await page.setViewportSize({width,height:812});
-    await go(page,'/home','Your daily practice');await noOverflow(page,`home ${width}`);await shot(page,`01-dashboard-${width}`);await page.getByText('Learning strength',{exact:true}).scrollIntoViewIfNeeded();await shot(page,`01-dashboard-detail-${width}`);await noOverflow(page,`dashboard detail ${width}`);
+    await go(page,'/home','Your daily practice');await noOverflow(page,`home ${width}`);await shot(page,`01-dashboard-${width}`);
+    const startPosition=await page.getByRole('link',{name:'Start practice',exact:true}).boundingBox();
+    await page.getByRole('link',{name:'View full knowledge map'}).scrollIntoViewIfNeeded();
+    await shot(page,`01-dashboard-detail-${width}`);await noOverflow(page,`dashboard detail ${width}`);
+    const afterScrollPosition=await page.getByRole('link',{name:'Start practice',exact:true}).boundingBox();
+    assert.ok(Math.abs(startPosition.y-afterScrollPosition.y)<1,'Practice bar must remain fixed while dashboard scrolls');
+    assert.equal(await page.getByText('3000',{exact:true}).count(),1,'Preview should end at 3000');
+    assert.equal(await page.getByText('3100',{exact:true}).count(),0,'Preview should not show the full map');
+    await page.getByRole('link',{name:'View full knowledge map'}).click();
+    await page.getByText('Your Dutch, word by word.',{exact:true}).waitFor();
+    await page.getByText('3100',{exact:true}).waitFor();
+    assert.equal(await page.getByText('3100',{exact:true}).count(),1,'View more should open the full map');
     await go(page,'/topics','Choose your categories.');await noOverflow(page,`topics ${width}`);await shot(page,`02-categories-${width}`);
     await page.getByRole('checkbox',{name:/Daily Basics/}).click();await page.getByRole('button',{name:'Start practice',exact:true}).click();await page.waitForURL('**/review*');await page.getByTestId('study-word').filter({hasText:'gemeente'}).waitFor();
     assert.equal(await page.getByText('municipality',{exact:true}).filter({visible:true}).count(),0,'Translation must be hidden on front');
@@ -114,7 +125,18 @@ const questions = [
     const nextBox = await page.getByTestId('study-word').filter({visible:true}).boundingBox();
     assert.ok(Math.abs(frontBox.y - nextBox.y) < 1, 'Next word must preserve word height');
     for(const answer of ['Not yet, keep learning this word','Know this word']){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:answer,exact:true}).click();}
-    await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await noOverflow(page,`completion ${width}`);await shot(page,`06-stack-complete-${width}`);assert.match(await page.getByText('recalled',{exact:true}).filter({visible:true}).locator('..').innerText(),/2/);assert.match(await page.getByText('to revisit',{exact:true}).filter({visible:true}).locator('..').innerText(),/1/);
+    await page.getByText('Stack complete.',{exact:true}).filter({visible:true}).waitFor();await noOverflow(page,`completion ${width}`);
+    if(width===375){
+      const mark=page.getByTestId('completion-mark');
+      assert.equal(await mark.locator('svg circle').getAttribute('stroke'),'#1B7A4B','Completion check should be green');
+      const scales=[];
+      for(let i=0;i<20;i++){scales.push(await mark.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a));await page.waitForTimeout(140);}
+      assert.ok(scales.some(value=>value>1.04),`Completion check must bounce visibly: ${scales.join(',')}`);
+      await page.waitForTimeout(450);
+      const settledScale=await mark.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+      assert.ok(Math.abs(settledScale-1)<0.04,`Completion check should settle after three seconds, got ${settledScale}`);
+    }
+    await shot(page,`06-stack-complete-${width}`);assert.match(await page.getByText('recalled',{exact:true}).filter({visible:true}).locator('..').innerText(),/2/);assert.match(await page.getByText('to revisit',{exact:true}).filter({visible:true}).locator('..').innerText(),/1/);
     await page.getByRole('button',{name:'Practice another stack',exact:true}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
     await go(page,'/knowledge-map','Your Dutch, word by word.');await noOverflow(page,`map ${width}`);await shot(page,`07-map-${width}`);
     const rangeButton=page.getByRole('button',{name:/Words 1 to 100,/});
@@ -148,7 +170,8 @@ const questions = [
 
   await page.setViewportSize({width:375,height:812});
   await go(page,'/home','Your daily practice');const loads=state.progressLoads;
-  await page.getByText('Daily Basics',{exact:true}).filter({visible:true}).click();await page.getByRole('checkbox',{name:/Daily Basics/}).waitFor();assert.equal(await page.getByRole('checkbox',{name:/Daily Basics/}).isChecked(),true);
+  await page.getByRole('link',{name:'Choose categories',exact:true}).click();await page.getByRole('checkbox',{name:/Daily Basics/}).waitFor();
+  await page.getByRole('checkbox',{name:/Daily Basics/}).click();assert.equal(await page.getByRole('checkbox',{name:/Daily Basics/}).isChecked(),true);
   await page.getByRole('button',{name:'Start practice'}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
   state.failAnswer=true;await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:'Know this word',exact:true}).click();await page.getByText(/Your answer was not saved/).waitFor();assert.equal(await page.getByText('0 / 3',{exact:true}).filter({visible:true}).count(),1);await shot(page,'08-save-error');
   state.failAnswer=false;state.slowMs=1100;const answers=state.answers;
@@ -164,8 +187,13 @@ const questions = [
   await go(page,'/knowledge-range?start=1','No words yet.');assert.equal(await page.getByText('Range complete.',{exact:true}).filter({visible:true}).count(),0);state.empty=false;
   state.failLoad=true;await go(page,'/review?topic=daily-basics','Couldn’t load your stack.');await shot(page,'10-load-error');state.failLoad=false;await page.getByRole('button',{name:'Try again'}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
   await go(page,'/knowledge-map','Your Dutch, word by word.');const maps=state.mapLoads;await page.getByRole('button',{name:/Words 1 to 100,/}).click();await page.getByText('0 / 3',{exact:true}).filter({visible:true}).waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(100);
   for(let i=0;i<3;i++){await page.getByRole('button',{name:'Flip',exact:true}).click();await page.getByRole('button',{name:'Know this word',exact:true}).click();}
-  await page.getByText('Range complete.',{exact:true}).filter({visible:true}).waitFor();await shot(page,'11-range-complete');await page.getByRole('button',{name:'Back to map'}).click();await page.getByText('Your Dutch, word by word.',{exact:true}).filter({visible:true}).waitFor();assert.ok(state.mapLoads>maps);
+  await page.getByText('Range complete.',{exact:true}).filter({visible:true}).waitFor();
+  const stillScale=await page.getByTestId('completion-mark').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+  assert.ok(Math.abs(stillScale-1)<0.01,'Reduce Motion should show a still completion check');
+  await shot(page,'11-range-complete');await page.getByRole('button',{name:'Back to map'}).click();await page.getByText('Your Dutch, word by word.',{exact:true}).filter({visible:true}).waitFor();assert.ok(state.mapLoads>maps);
+  await page.emulateMedia({reducedMotion:'no-preference'});
   results.push('Empty session/range, load retry, range completion and map refresh passed.');
   await go(page,'/disclaimer','OpenTaal attribution');await shot(page,'12-licenses');await noOverflow(page,'licenses');
   const login=await setup({auth:false});await go(login.page,'/login','A little Dutch, every day.');await shot(login.page,'13-login');await login.page.getByRole('textbox',{name:'Email',exact:true}).fill('design-qa@example.test');await login.page.getByRole('button',{name:'Send code'}).click();await login.page.getByRole('textbox',{name:'6-digit code'}).waitFor();await shot(login.page,'14-code');await login.page.getByRole('button',{name:'Use another email'}).click();assert.equal(await login.page.getByRole('textbox',{name:'Email',exact:true}).isEditable(),true);
